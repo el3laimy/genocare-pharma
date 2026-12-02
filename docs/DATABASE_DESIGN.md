@@ -25,7 +25,7 @@
 - `payments(id, party_type, party_id, amount, payment_date, method, reference)` و`payment_allocations`
 - `returns` و`return_lines`
 - `stocktakes` و`stocktake_lines` و`adjustments` و`stock_overrides(id, reason, authorized_by, approved_at)`
-- `representatives` و`deliveries`
+- `representatives` و`deliveries`\n- product_barcodes(id, product_id, barcode_value, symbology, selling_unit, is_active) مع فهرس فريد للقيمة المطبعة وفق سياسة تعدد الوحدات.\n- pick_tasks(id, source_order_id, status, assigned_to, created_at, completed_at) وpick_task_lines(id, pick_task_id, product_id, requested_quantity, picked_quantity, short_quantity, short_reason, batch_id).\n- pick_scan_events(id, pick_task_line_id, client_operation_id, barcode_value, quantity, actor, occurred_at) لتتبع الفحص ومنع التكرار.\n
 - `audit_entries(id, actor, action, entity_type, entity_id, before_json, after_json, occurred_at)`
 
 ### جداول Task 004 المنفذة
