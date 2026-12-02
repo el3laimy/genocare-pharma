@@ -39,6 +39,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddGenoCareInfrastructure(GenoCareDatabasePaths.GetDefaultPath());
         services.AddTransient<ProductPageViewModel>();
         services.AddTransient<BatchPageViewModel>();
+        services.AddTransient<PartyPageViewModel>();
+        services.AddTransient<PurchasePageViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();
     }

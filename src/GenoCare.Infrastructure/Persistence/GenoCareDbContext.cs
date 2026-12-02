@@ -11,6 +11,11 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Batch> Batches => Set<Batch>();
     public DbSet<StockMovementRecord> StockMovements => Set<StockMovementRecord>();
+    public DbSet<AuditEntryRecord> AuditEntries => Set<AuditEntryRecord>();
+    public DbSet<PartyRecord> Parties => Set<PartyRecord>();
+    public DbSet<PurchaseRecord> Purchases => Set<PurchaseRecord>();
+    public DbSet<PurchaseLineRecord> PurchaseLines => Set<PurchaseLineRecord>();
+    public DbSet<SupplierLedgerEntryRecord> SupplierLedgerEntries => Set<SupplierLedgerEntryRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +70,68 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
             entity.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Batch>().WithMany().HasForeignKey(x => new { x.ProductId, x.BatchId })
                 .HasPrincipalKey(x => new { x.ProductId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AuditEntryRecord>(entity =>
+        {
+            entity.ToTable("AuditEntries");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Actor).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Action).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.EntityType).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.EntityId).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.OccurredAt).IsRequired();
+            entity.HasIndex(x => x.OccurredAt);
+        });
+
+        modelBuilder.Entity<PartyRecord>(entity =>
+        {
+            entity.ToTable("Parties", table =>
+                table.HasCheckConstraint("CK_Parties_Kind_Valid", "Kind IN (1, 2)"));
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Kind).HasConversion<int>().IsRequired();
+            entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Phone).HasMaxLength(50);
+            entity.Property(x => x.OpeningBalance).HasConversion<string>().HasColumnType("TEXT").IsRequired();
+            entity.Property(x => x.IsActive).IsRequired();
+            entity.HasIndex(x => new { x.Kind, x.Name });
+        });
+
+        modelBuilder.Entity<PurchaseRecord>(entity =>
+        {
+            entity.ToTable("Purchases");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Status).HasConversion<int>().IsRequired();
+            entity.Property(x => x.CreatedAt).IsRequired();
+            entity.HasIndex(x => x.Reference).IsUnique();
+            entity.HasOne<PartyRecord>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PurchaseLineRecord>(entity =>
+        {
+            entity.ToTable("PurchaseLines", table =>
+            {
+                table.HasCheckConstraint("CK_PurchaseLines_OrderedQuantity_Positive", "OrderedQuantity > 0");
+                table.HasCheckConstraint("CK_PurchaseLines_ReceivedQuantity_Valid", "ReceivedQuantity >= 0 AND ReceivedQuantity <= OrderedQuantity");
+            });
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.UnitCost).HasConversion(moneyConverter).HasColumnType("TEXT").IsRequired();
+            entity.HasIndex(x => x.PurchaseId);
+            entity.HasOne<PurchaseRecord>().WithMany().HasForeignKey(x => x.PurchaseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SupplierLedgerEntryRecord>(entity =>
+        {
+            entity.ToTable("SupplierLedgerEntries");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Amount).HasConversion(moneyConverter).HasColumnType("TEXT").IsRequired();
+            entity.Property(x => x.OccurredAt).IsRequired();
+            entity.HasIndex(x => x.PurchaseId).IsUnique();
+            entity.HasIndex(x => new { x.SupplierId, x.OccurredAt });
+            entity.HasOne<PartyRecord>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<PurchaseRecord>().WithMany().HasForeignKey(x => x.PurchaseId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GenoCare.Infrastructure.Persistence;
 
-public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> contextFactory) : IInventoryReadStore
+public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> contextFactory) : IInventoryReadStore, IInventoryWriter
 {
     public async Task PostMovementAsync(StockMovement movement, CancellationToken cancellationToken = default)
     {
@@ -21,7 +21,7 @@ public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> co
         if (movement is StockAdjustment { Direction: AdjustmentDirection.Decrease } adjustment)
             await EnsureConditionQuantityAsync(db, adjustment.BatchId, adjustment.Condition, adjustment.Quantity.Value, cancellationToken);
         db.StockMovements.Add(ToRecord(movement, movement.Id));
-        await db.SaveChangesAsync(cancellationToken);
+        await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -39,14 +39,22 @@ public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> co
         if (sourceQuantity < transition.Quantity.Value)
             throw new InvalidOperationException("The source condition does not have enough stock.");
         db.StockMovements.AddRange(movements.Select((movement, index) => ToRecord(movement, transition.Id, index)));
-        await db.SaveChangesAsync(cancellationToken);
+        await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<StockBalance> GetBalanceAsync(Guid batchId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await EnsureBatchExistsAsync(db, batchId, cancellationToken);
         return await GetBalanceAsync(db, batchId, cancellationToken);
+    }
+
+    private static async Task EnsureBatchExistsAsync(GenoCareDbContext db, Guid batchId,
+        CancellationToken cancellationToken)
+    {
+        if (!await db.Batches.AnyAsync(x => x.Id == batchId, cancellationToken))
+            throw new InvalidOperationException("The referenced batch does not exist.");
     }
 
     private static async Task EnsureConditionQuantityAsync(GenoCareDbContext db, Guid batchId,

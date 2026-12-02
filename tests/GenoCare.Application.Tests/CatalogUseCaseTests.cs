@@ -1,5 +1,8 @@
 using GenoCare.Application.Catalog;
 using GenoCare.Domain.Catalog;
+using GenoCare.Application.Purchasing;
+using GenoCare.Domain.Inventory;
+using GenoCare.Domain.Purchasing;
 using Xunit;
 
 namespace GenoCare.Application.Tests;
@@ -27,6 +30,45 @@ public sealed class CatalogUseCaseTests
         var useCases = new BatchCatalogUseCases(store);
         await Assert.ThrowsAsync<ArgumentException>(() => useCases.CreateAsync(Guid.NewGuid(), "LOT", default));
         Assert.Null(store.Batch);
+    }
+
+    [Fact]
+    public async Task PurchaseReceivePostsReceiptBeforeUpdatingLine()
+    {
+        var writer = new FakeInventoryWriter();
+        var useCases = new PurchaseUseCases(writer);
+        var purchase = Purchase.Create(Guid.NewGuid(), "PO-1", [new PurchaseLine(Guid.NewGuid(), 5, 2)]);
+
+        await useCases.ReceiveAsync(purchase, 0, Guid.NewGuid(), 3, StockCondition.Available);
+
+        Assert.Equal(3, purchase.Lines[0].ReceivedQuantity);
+        Assert.Equal("PO-1", writer.Movement!.SourceReference);
+        Assert.Equal(3, writer.Movement.Quantity.Value);
+    }
+
+    [Fact]
+    public async Task FailedReceiptDoesNotUpdatePurchaseLine()
+    {
+        var purchase = Purchase.Create(Guid.NewGuid(), "PO-FAIL", [new PurchaseLine(Guid.NewGuid(), 5, 2)]);
+        var useCases = new PurchaseUseCases(new FailingInventoryWriter());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            useCases.ReceiveAsync(purchase, 0, Guid.NewGuid(), 2, StockCondition.Available));
+
+        Assert.Equal(0, purchase.Lines[0].ReceivedQuantity);
+    }
+
+    private sealed class FakeInventoryWriter : IInventoryWriter
+    {
+        public StockMovement? Movement { get; private set; }
+        public Task PostMovementAsync(StockMovement movement, CancellationToken cancellationToken = default)
+        { Movement = movement; return Task.CompletedTask; }
+    }
+
+    private sealed class FailingInventoryWriter : IInventoryWriter
+    {
+        public Task PostMovementAsync(StockMovement movement, CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("storage failure");
     }
 
     private sealed class FakeProductStore : IProductCatalogStore

@@ -25,3 +25,8 @@ public interface IInventoryReadStore
 {
     Task<StockBalance> GetBalanceAsync(Guid batchId, CancellationToken cancellationToken = default);
 }
+
+public interface IInventoryWriter
+{
+    Task PostMovementAsync(StockMovement movement, CancellationToken cancellationToken = default);
+}

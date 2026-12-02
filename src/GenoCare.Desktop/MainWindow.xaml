@@ -9,6 +9,8 @@
             <muxc:NavigationView.MenuItems>
                 <muxc:NavigationViewItem Content="الأصناف" Tag="Products" />
                 <muxc:NavigationViewItem Content="التشغيلات والمخزون" Tag="Batches" />
+            <muxc:NavigationViewItem Content="الأطراف" Tag="Parties" />
+            <muxc:NavigationViewItem Content="المشتريات والاستلام" Tag="Purchases" />
             </muxc:NavigationView.MenuItems>
             <Frame x:Name="ContentFrame" />
         </muxc:NavigationView>

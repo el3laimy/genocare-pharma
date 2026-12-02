@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using GenoCare.Application.Catalog;
+using GenoCare.Application.Purchasing;
 
 namespace GenoCare.Application;
 
@@ -11,6 +12,7 @@ public static class ApplicationServiceCollectionExtensions
     {
         services.AddScoped<ProductCatalogUseCases>();
         services.AddScoped<BatchCatalogUseCases>();
+        services.AddScoped<PurchaseUseCases>();
         return services;
     }
 }

@@ -12,9 +12,9 @@ public sealed class CatalogPersistence(IDbContextFactory<GenoCareDbContext> cont
         ArgumentNullException.ThrowIfNull(product);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         db.Products.Add(product);
-        try { await db.SaveChangesAsync(cancellationToken); }
-        catch (DbUpdateException exception) when (exception.InnerException is SqliteException)
-        { throw new InvalidOperationException("الكود الداخلي مستخدم بالفعل أو بيانات الصنف مكررة.", exception); }
+        try { await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken); }
+        catch (DbUpdateException exception) when (exception.InnerException is SqliteException sqlite)
+        { throw TranslateStorageError("الكود الداخلي مستخدم بالفعل أو بيانات الصنف مكررة.", sqlite); }
     }
 
     public Task AddAsync(Product product, CancellationToken cancellationToken = default) => AddProductAsync(product, cancellationToken);
@@ -32,9 +32,9 @@ public sealed class CatalogPersistence(IDbContextFactory<GenoCareDbContext> cont
         ArgumentNullException.ThrowIfNull(product);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         db.Products.Update(product);
-        try { await db.SaveChangesAsync(cancellationToken); }
-        catch (DbUpdateException exception) when (exception.InnerException is SqliteException)
-        { throw new InvalidOperationException("الكود الداخلي مستخدم بالفعل أو بيانات الصنف مكررة.", exception); }
+        try { await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken); }
+        catch (DbUpdateException exception) when (exception.InnerException is SqliteException sqlite)
+        { throw TranslateStorageError("الكود الداخلي مستخدم بالفعل أو بيانات الصنف مكررة.", sqlite); }
     }
 
     public Task UpdateAsync(Product product, CancellationToken cancellationToken = default) => UpdateProductAsync(product, cancellationToken);
@@ -57,9 +57,9 @@ public sealed class CatalogPersistence(IDbContextFactory<GenoCareDbContext> cont
         ArgumentNullException.ThrowIfNull(batch);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         db.Batches.Add(batch);
-        try { await db.SaveChangesAsync(cancellationToken); }
-        catch (DbUpdateException exception) when (exception.InnerException is SqliteException)
-        { throw new InvalidOperationException("رقم التشغيلة مستخدم لهذا الصنف أو بيانات التشغيلة مكررة.", exception); }
+        try { await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken); }
+        catch (DbUpdateException exception) when (exception.InnerException is SqliteException sqlite)
+        { throw TranslateStorageError("رقم التشغيلة مستخدم لهذا الصنف أو بيانات التشغيلة مكررة.", sqlite); }
     }
 
     public Task AddAsync(Batch batch, CancellationToken cancellationToken = default) => AddBatchAsync(batch, cancellationToken);
@@ -77,5 +77,13 @@ public sealed class CatalogPersistence(IDbContextFactory<GenoCareDbContext> cont
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.Batches.Where(x => x.ProductId == productId).OrderBy(x => x.ExpiryDate).ToListAsync(cancellationToken);
+    }
+
+    private static InvalidOperationException TranslateStorageError(string duplicateMessage, SqliteException exception)
+    {
+        if (exception.SqliteErrorCode == 19 && exception.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
+            return new InvalidOperationException(duplicateMessage, exception);
+
+        return new InvalidOperationException("تعذر حفظ البيانات بسبب خطأ في قاعدة SQLite.", exception);
     }
 }

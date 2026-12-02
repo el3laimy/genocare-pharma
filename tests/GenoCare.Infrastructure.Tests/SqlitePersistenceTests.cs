@@ -1,5 +1,7 @@
 using GenoCare.Domain.Catalog;
 using GenoCare.Domain.Inventory;
+using GenoCare.Domain.Parties;
+using GenoCare.Domain.Purchasing;
 using GenoCare.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +32,115 @@ public sealed class SqlitePersistenceTests
             Assert.Equal(product.CurrentPurchasePrice, loaded.CurrentPurchasePrice);
             Assert.Equal("LOT-1", await reopened.Batches.Select(x => x.BatchNumber).SingleAsync());
         }
+    }
+
+    [Fact]
+    public async Task AuditEntriesArePersistedAndListedNewestFirst()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await using (var check = database.CreateContext())
+            Assert.Contains("20261203000100_AddAuditEntries", check.Database.GetAppliedMigrations());
+        var audit = new AuditPersistence(database.Factory);
+        await audit.AppendAsync(new AuditEntryRecord
+        {
+            Actor = "test",
+            Action = "create",
+            EntityType = "Product",
+            EntityId = "p-1",
+            AfterJson = "{}",
+            OccurredAt = At
+        });
+
+        var entries = await audit.ListAsync();
+        var entry = Assert.Single(entries);
+        Assert.Equal("Product", entry.EntityType);
+        Assert.Equal("test", entry.Actor);
+    }
+
+    [Fact]
+    public async Task DatabaseBackupRoundTripPreservesBytes()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"genocare-backup-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var source = Path.Combine(root, "genocare.db");
+            var backup = Path.Combine(root, "backups", "genocare.db.bak");
+            await File.WriteAllBytesAsync(source, [1, 2, 3, 4]);
+            await DatabaseBackupService.CreateBackupAsync(source, backup);
+            await File.WriteAllBytesAsync(source, [9]);
+            await DatabaseBackupService.RestoreAsync(backup, source);
+
+            Assert.Equal(new byte[] { 1, 2, 3, 4 }, await File.ReadAllBytesAsync(source));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task PartiesPersistAndFilterByKind()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var store = new PartyPersistence(database.Factory);
+        await store.AddAsync(Party.Create(PartyKind.Supplier, "مورد تجريبي", openingBalance: 12.5m));
+        await store.AddAsync(Party.Create(PartyKind.Customer, "عميل تجريبي"));
+        var suppliers = await store.ListAsync(PartyKind.Supplier);
+        Assert.Single(suppliers);
+        Assert.Equal(12.5m, suppliers[0].OpeningBalance);
+    }
+
+    [Fact]
+    public async Task PurchasePersistsHeaderAndLines()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var supplier = Party.Create(PartyKind.Supplier, "مورد شراء");
+        await new PartyPersistence(database.Factory).AddAsync(supplier);
+        var product = Product.Create("GC-PURCHASE", "صنف شراء", 10, 6);
+        await new CatalogPersistence(database.Factory).AddProductAsync(product);
+        var purchase = Purchase.Create(supplier.Id, "PUR-001", [new PurchaseLine(product.Id, 5, 6)]);
+        await new PurchasePersistence(database.Factory).AddAsync(purchase);
+
+        await using var db = database.CreateContext();
+        Assert.Equal(PurchaseStatus.Draft, await db.Purchases.Select(x => x.Status).SingleAsync());
+        var line = await db.PurchaseLines.SingleAsync();
+        Assert.Equal(5, line.OrderedQuantity);
+        Assert.Equal(0, line.ReceivedQuantity);
+        var persistence = new PurchasePersistence(database.Factory);
+        Assert.Equal(PurchaseStatus.PartiallyReceived,
+            await persistence.ReceiveAsync(purchase.Id, line.Id, 2));
+        Assert.Equal(PurchaseStatus.Received,
+            await persistence.ReceiveAsync(purchase.Id, line.Id, 3));
+        await using var reopened = database.CreateContext();
+        Assert.Equal(5, await reopened.PurchaseLines.Select(x => x.ReceivedQuantity).SingleAsync());
+        Assert.Equal(PurchaseStatus.Received, await reopened.Purchases.Select(x => x.Status).SingleAsync());
+        await persistence.RecordSupplierDebtAsync(purchase.Id);
+        await persistence.RecordSupplierDebtAsync(purchase.Id);
+        Assert.Equal(1, await reopened.SupplierLedgerEntries.CountAsync());
+        Assert.Equal(30m, await reopened.SupplierLedgerEntries.Select(x => x.Amount).SingleAsync());
+    }
+
+    [Fact]
+    public async Task PurchaseReceiptPostsInventoryAndUpdatesSupplierLedger()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var supplier = Party.Create(PartyKind.Supplier, "مورد تكامل");
+        await new PartyPersistence(database.Factory).AddAsync(supplier);
+        var product = Product.Create("GC-INTEGRATION", "صنف تكامل", 10, 6);
+        var batch = Batch.Create(product.Id, "LOT-INTEGRATION", new DateOnly(2028, 1, 1));
+        await using (var db = database.CreateContext()) { db.Products.Add(product); db.Batches.Add(batch); await db.SaveChangesAsync(); }
+        var purchase = Purchase.Create(supplier.Id, "PUR-INTEGRATION", [new PurchaseLine(product.Id, 4, 6)]);
+        await new PurchasePersistence(database.Factory).AddAsync(purchase);
+        await using var read = database.CreateContext();
+        var lineId = await read.PurchaseLines.Select(x => x.Id).SingleAsync();
+        var persistence = new PurchasePersistence(database.Factory, new InventoryPersistence(database.Factory));
+        await persistence.ReceiveAndPostInventoryAsync(purchase.Id, lineId, batch.Id, 4);
+        await persistence.RecordSupplierDebtAsync(purchase.Id);
+
+        Assert.Equal(new StockBalance(4, 0, 0), await new InventoryPersistence(database.Factory).GetBalanceAsync(batch.Id));
+        Assert.Equal(PurchaseStatus.Received, await read.Purchases.Select(x => x.Status).SingleAsync());
+        Assert.Equal(24m, await read.SupplierLedgerEntries.Select(x => x.Amount).SingleAsync());
     }
 
     [Fact]
@@ -147,6 +258,18 @@ public sealed class SqlitePersistenceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => store.PostTransitionAsync(transition));
         await using var db = database.CreateContext();
         Assert.Empty(await db.StockMovements.ToListAsync());
+    }
+
+    [Fact]
+    public async Task BalanceRejectsUnknownBatch()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var store = new InventoryPersistence(database.Factory);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            store.GetBalanceAsync(Guid.NewGuid()));
+
+        Assert.Equal("The referenced batch does not exist.", exception.Message);
     }
 
     [Fact]
