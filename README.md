@@ -22,9 +22,9 @@ C#/.NET 10، WinUI 3 وXAML وWindows App SDK، Fluent Design، MVVM عبر Comm
 
 - [المواصفات SRS](docs/SRS.md) · [المعمارية](docs/ARCHITECTURE.md) · [نموذج المجال](docs/DOMAIN_MODEL.md)
 - [دورات العمل](docs/WORKFLOWS.md) · [تصميم قاعدة البيانات](docs/DATABASE_DESIGN.md) · [خريطة الشاشات](docs/SCREEN_MAP.md)
-- [خارطة الطريق](docs/ROADMAP.md) · [القرارات المفتوحة](docs/OPEN_DECISIONS.md)
+- [خارطة الطريق](docs/ROADMAP.md) · [القرارات المفتوحة](docs/OPEN_DECISIONS.md) · [تقرير مراجعة الكود](docs/CODE_REVIEW.md) · [خطة تطبيق الهاتف](docs/MOBILE_COMPANION_PLAN.md)
 
-يحتوي Task 004 على طبقة SQLite وmigration أولية واختبارات تكامل حقيقية؛ لا يحتوي المشروع بعد على شاشات أعمال أو مبيعات أو مشتريات.
+يحتوي `main` على طبقة SQLite وmigration أولية واختبارات تكامل حقيقية، كما يحتوي على واجهة أولية للأصناف والتشغيلات. لا يحتوي المشروع بعد على دورة المبيعات أو المشتريات أو الحسابات.
 
 ## بنية الحل الحالية
 
@@ -46,7 +46,7 @@ dotnet test tests/GenoCare.Infrastructure.Tests/GenoCare.Infrastructure.Tests.cs
 
 بناء `src/GenoCare.Desktop/GenoCare.Desktop.csproj` واختبار الحل الكامل موكلان إلى Windows CI في `.github/workflows/ci.yml`.
 
-يجب أن يمرر المضيف مسار قاعدة البيانات إلى `AddGenoCareInfrastructure` داخل Windows Application Data، ثم يستدعي `DatabaseInitializer` لتطبيق migrations. لا تُخزن قاعدة SQLite بجوار binaries. SQLite يعمل offline، وتحتاج الكتابات المتزامنة إلى معاملات قصيرة؛ لا توجد مزامنة أجهزة في هذه المرحلة.
+يجب أن يمرر المضيف مسار قاعدة البيانات إلى `AddGenoCareInfrastructure` داخل Windows Application Data، ثم يستدعي `DatabaseInitializer` لتطبيق migrations. لا تُخزن قاعدة SQLite بجوار binaries. SQLite يعمل offline، وتحتاج الكتابات المتزامنة إلى معاملات قصيرة. لا توجد مزامنة أجهزة في الإصدار الحالي؛ خطة تطبيق الهاتف المساعد موجودة في [MOBILE_COMPANION_PLAN](docs/MOBILE_COMPANION_PLAN.md).
 
 المتطلبات التفصيلية ومصدر إجابات العميل في [CLIENT_REQUIREMENTS_SOURCE](docs/CLIENT_REQUIREMENTS_SOURCE.md)، والقرارات التي لم تُحسم في [OPEN_DECISIONS](docs/OPEN_DECISIONS.md).
 
