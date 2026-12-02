@@ -1,6 +1,6 @@
 # تصميم قاعدة البيانات (تصور أولي)
 
-هذا تصور قبل التنفيذ؛ لا توجد قاعدة أو migrations في هذه المهمة. أسماء الجداول/الأعمدة قابلة للمراجعة.
+هذا تصور مرحلي قابل للمراجعة. توجد حاليًا migration أولية للكتالوج والمخزون، بينما جداول المبيعات والحسابات وبقية الوحدات ما زالت تصميمًا مستقبليًا.
 
 > أصبح لدى Infrastructure migration أولية في Task 004؛ يظل المخطط قابلًا للتوسع ولا يمثل بعد جداول المبيعات أو الحسابات.
 
@@ -26,6 +26,10 @@
 - `returns` و`return_lines`
 - `stocktakes` و`stocktake_lines` و`adjustments` و`stock_overrides(id, reason, authorized_by, approved_at)`
 - `representatives` و`deliveries`
+- product_barcodes(id, product_id, barcode_value, symbology, selling_unit, is_active) مع فهرس فريد للقيمة المطبعة وفق سياسة تعدد الوحدات.
+- pick_tasks(id, source_order_id, status, assigned_to, created_at, completed_at) وpick_task_lines(id, pick_task_id, product_id, requested_quantity, picked_quantity, short_quantity, short_reason, batch_id).
+- pick_scan_events(id, pick_task_line_id, client_operation_id, barcode_value, quantity, actor, occurred_at) لتتبع الفحص ومنع التكرار.
+
 - `audit_entries(id, actor, action, entity_type, entity_id, before_json, after_json, occurred_at)`
 
 ### جداول Task 004 المنفذة

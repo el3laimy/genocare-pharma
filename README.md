@@ -16,15 +16,26 @@ C#/.NET 10، WinUI 3 وXAML وWindows App SDK، Fluent Design، MVVM عبر Comm
 - التشغيلات وتواريخ الصلاحية جزء من المخزون، مع اقتراح FEFO قابل للتعديل.
 - كل تعديل مؤثر قابل للتتبع في Audit Log.
 - المبالغ تستخدم دقة عشرية وسياسة تقريب معلنة قبل التنفيذ.
-- المتطلبات المؤكدة منفصلة عن التوصيات والقرارات المعلقة؛ راجع [OPEN_DECISIONS](docs/OPEN_DECISIONS.md).
+- المتطلبات المؤكدة منفصلة عن التوصيات والقرارات المعلقة؛ راجع [القرارات المفتوحة](docs/OPEN_DECISIONS.md).
 
-## الوثائق
+## التخطيط وإدارة المشروع
 
-- [المواصفات SRS](docs/SRS.md) · [المعمارية](docs/ARCHITECTURE.md) · [نموذج المجال](docs/DOMAIN_MODEL.md)
-- [دورات العمل](docs/WORKFLOWS.md) · [تصميم قاعدة البيانات](docs/DATABASE_DESIGN.md) · [خريطة الشاشات](docs/SCREEN_MAP.md)
-- [خارطة الطريق](docs/ROADMAP.md) · [القرارات المفتوحة](docs/OPEN_DECISIONS.md)
+**الخطة الرئيسية الشاملة هي المرجع الأعلى والوحيد لاتجاه المشروع وترتيب أولوياته.** لا تُعتمد خارطة أو خطة تنفيذ موازية خارج التسلسل الموضح فيها.
 
-يحتوي Task 004 على طبقة SQLite وmigration أولية واختبارات تكامل حقيقية؛ لا يحتوي المشروع بعد على شاشات أعمال أو مبيعات أو مشتريات.
+- [الخطة الرئيسية الشاملة — MASTER_PLAN](docs/MASTER_PLAN.md)
+- [خطة التنفيذ المرحلية — ROADMAP](docs/ROADMAP.md)
+- [خطة الجودة والاعتمادية وتجربة الاستخدام والإطلاق](docs/QUALITY_AND_RELEASE_PLAN.md)
+- [خطة البيانات والاستيراد والترحيل والنسخ الاحتياطي](docs/DATA_AND_MIGRATION_PLAN.md)
+- [خطة تطبيق الهاتف المساعد](docs/MOBILE_COMPANION_PLAN.md)
+
+## المواصفات والوثائق المرجعية
+
+- [المواصفات SRS](docs/SRS.md) · [مصدر متطلبات العميل](docs/CLIENT_REQUIREMENTS_SOURCE.md) · [القرارات المفتوحة](docs/OPEN_DECISIONS.md)
+- [المعمارية](docs/ARCHITECTURE.md) · [نموذج المجال](docs/DOMAIN_MODEL.md) · [تصميم قاعدة البيانات](docs/DATABASE_DESIGN.md)
+- [دورات العمل](docs/WORKFLOWS.md) · [خريطة الشاشات](docs/SCREEN_MAP.md)
+- [تقرير مراجعة الكود](docs/CODE_REVIEW.md) · [دليل اختبار Windows اليدوي](docs/WINDOWS_MANUAL_TEST.md)
+
+يحتوي `main` على طبقة SQLite وmigration أولية واختبارات تكامل حقيقية، كما يحتوي على واجهة أولية للأصناف والتشغيلات. لا يحتوي المشروع بعد على دورة المبيعات أو المشتريات أو الحسابات.
 
 ## بنية الحل الحالية
 
@@ -46,9 +57,7 @@ dotnet test tests/GenoCare.Infrastructure.Tests/GenoCare.Infrastructure.Tests.cs
 
 بناء `src/GenoCare.Desktop/GenoCare.Desktop.csproj` واختبار الحل الكامل موكلان إلى Windows CI في `.github/workflows/ci.yml`.
 
-يجب أن يمرر المضيف مسار قاعدة البيانات إلى `AddGenoCareInfrastructure` داخل Windows Application Data، ثم يستدعي `DatabaseInitializer` لتطبيق migrations. لا تُخزن قاعدة SQLite بجوار binaries. SQLite يعمل offline، وتحتاج الكتابات المتزامنة إلى معاملات قصيرة؛ لا توجد مزامنة أجهزة في هذه المرحلة.
-
-المتطلبات التفصيلية ومصدر إجابات العميل في [CLIENT_REQUIREMENTS_SOURCE](docs/CLIENT_REQUIREMENTS_SOURCE.md)، والقرارات التي لم تُحسم في [OPEN_DECISIONS](docs/OPEN_DECISIONS.md).
+يجب أن يمرر المضيف مسار قاعدة البيانات إلى `AddGenoCareInfrastructure` داخل Windows Application Data، ثم يستدعي `DatabaseInitializer` لتطبيق migrations. لا تُخزن قاعدة SQLite بجوار binaries. SQLite يعمل offline، وتحتاج الكتابات المتزامنة إلى معاملات قصيرة. لا توجد مزامنة أجهزة في الإصدار الحالي؛ تفاصيلها المستقبلية ضمن [خطة تطبيق الهاتف](docs/MOBILE_COMPANION_PLAN.md).
 
 ## واجهة Task 005
 
