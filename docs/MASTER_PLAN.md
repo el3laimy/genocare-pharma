@@ -56,6 +56,24 @@ Pull Request رقم 6 يضيف مراجعة ووثائق وخطة الهاتف،
 | فرعية 3 | `DATA_AND_MIGRATION_PLAN.md` | نموذج سلامة البيانات والاستيراد والترحيل والنسخ الاحتياطي والاستعادة |
 | فرعية 4 | `MOBILE_COMPANION_PLAN.md` | API والهوية والمزامنة وتطبيق الهاتف وتكوين الفاتورة وتجهيز المخزن |
 
+```mermaid
+flowchart TD
+ MP[MASTER_PLAN] --> RP[ROADMAP: المراحل 0–7]
+ MP --> QP[QUALITY_AND_RELEASE_PLAN]
+ MP --> DP[DATA_AND_MIGRATION_PLAN]
+ MP --> MOB[MOBILE_COMPANION_PLAN: المرحلة 7]
+ RP --> P0[الأساس والقرارات]
+ RP --> P1[النواة والمخزون]
+ RP --> P2[الأطراف والمشتريات]
+ RP --> P3[المبيعات والفواتير]
+ RP --> P4[الحسابات والمرتجعات والتسليم]
+ RP --> P5[الجرد والتقارير والاستيراد]
+ RP --> P6[صقل وإطلاق Windows]
+ RP --> P7[API والهاتف]
+ QP -. معايير مستمرة .-> RP
+ DP -. سلامة البيانات والترحيل .-> RP
+```
+
 ### الوثائق المرجعية الداعمة
 
 - المتطلبات ومصدرها: `SRS.md` و`CLIENT_REQUIREMENTS_SOURCE.md`.
