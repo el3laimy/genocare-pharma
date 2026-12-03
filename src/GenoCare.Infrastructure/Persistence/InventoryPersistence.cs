@@ -1,6 +1,7 @@
 using GenoCare.Domain.Inventory;
 using GenoCare.Application.Catalog;
 using Microsoft.EntityFrameworkCore;
+using GenoCare.Domain.Sales;
 
 namespace GenoCare.Infrastructure.Persistence;
 
@@ -48,6 +49,19 @@ public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> co
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await EnsureBatchExistsAsync(db, batchId, cancellationToken);
         return await GetBalanceAsync(db, batchId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<FefoCandidate>> ListFefoCandidatesAsync(Guid productId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var batches = await db.Batches.AsNoTracking().Where(x => x.ProductId == productId).OrderBy(x => x.ExpiryDate).ToListAsync(cancellationToken);
+        var result = new List<FefoCandidate>();
+        foreach (var batch in batches)
+        {
+            var balance = await GetBalanceAsync(db, batch.Id, cancellationToken);
+            result.Add(new FefoCandidate(batch.Id, batch.ExpiryDate, balance.Available));
+        }
+        return result;
     }
 
     private static async Task EnsureBatchExistsAsync(GenoCareDbContext db, Guid batchId,

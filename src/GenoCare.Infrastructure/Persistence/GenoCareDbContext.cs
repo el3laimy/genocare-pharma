@@ -16,6 +16,9 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
     public DbSet<PurchaseRecord> Purchases => Set<PurchaseRecord>();
     public DbSet<PurchaseLineRecord> PurchaseLines => Set<PurchaseLineRecord>();
     public DbSet<SupplierLedgerEntryRecord> SupplierLedgerEntries => Set<SupplierLedgerEntryRecord>();
+    public DbSet<SalesRecord> Sales => Set<SalesRecord>();
+    public DbSet<SalesLineRecord> SalesLines => Set<SalesLineRecord>();
+    public DbSet<SalesAllocationRecord> SalesAllocations => Set<SalesAllocationRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -132,6 +135,19 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
             entity.HasIndex(x => new { x.SupplierId, x.OccurredAt });
             entity.HasOne<PartyRecord>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<PurchaseRecord>().WithMany().HasForeignKey(x => x.PurchaseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SalesRecord>(entity =>
+        {
+            entity.ToTable("Sales"); entity.HasKey(x => x.Id); entity.Property(x => x.Reference).HasMaxLength(100).IsRequired(); entity.Property(x => x.Status).HasConversion<int>().IsRequired(); entity.Property(x => x.CreatedAt).IsRequired(); entity.HasIndex(x => x.Reference).IsUnique(); entity.HasOne<PartyRecord>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<SalesLineRecord>(entity =>
+        {
+            entity.ToTable("SalesLines"); entity.HasKey(x => x.Id); entity.Property(x => x.UnitPrice).HasConversion(moneyConverter).HasColumnType("TEXT").IsRequired(); entity.Property(x => x.Discount).HasConversion(moneyConverter).HasColumnType("TEXT").IsRequired(); entity.HasIndex(x => x.SalesId); entity.HasOne<SalesRecord>().WithMany().HasForeignKey(x => x.SalesId).OnDelete(DeleteBehavior.Cascade); entity.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<SalesAllocationRecord>(entity =>
+        {
+            entity.ToTable("SalesAllocations"); entity.HasKey(x => x.Id); entity.HasIndex(x => new { x.SalesLineId, x.BatchId }).IsUnique(); entity.HasOne<SalesLineRecord>().WithMany().HasForeignKey(x => x.SalesLineId).OnDelete(DeleteBehavior.Cascade); entity.HasOne<Batch>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

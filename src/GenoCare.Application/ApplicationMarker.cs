@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using GenoCare.Application.Catalog;
 using GenoCare.Application.Purchasing;
+using GenoCare.Application.Sales;
 
 namespace GenoCare.Application;
 

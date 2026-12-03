@@ -1,0 +1,39 @@
+using GenoCare.Domain.Sales;
+using GenoCare.Domain.Inventory;
+using Microsoft.EntityFrameworkCore;
+
+namespace GenoCare.Infrastructure.Persistence;
+
+public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contextFactory, InventoryPersistence? inventory = null, AuditPersistence? audit = null)
+{
+    public async Task AddAsync(SalesOrder order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        db.Sales.Add(new SalesRecord { Id = order.Id, CustomerId = order.CustomerId, Reference = order.Reference, Status = order.Status, CreatedAt = DateTimeOffset.UtcNow });
+        db.SalesLines.AddRange(order.Lines.Select(line => new SalesLineRecord { Id = Guid.NewGuid(), SalesId = order.Id, ProductId = line.ProductId, Quantity = line.Quantity, UnitPrice = line.UnitPrice, Discount = line.Discount, BonusQuantity = line.BonusQuantity }));
+        await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
+        if (audit is not null) await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "create", EntityType = "Sales", EntityId = order.Id.ToString(), AfterJson = $"{{\"reference\":\"{order.Reference}\",\"total\":{order.Total.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);
+    }
+    public async Task<IReadOnlyList<SalesRecord>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Sales.AsNoTracking().OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
+    }
+
+    public async Task PostAsync(Guid salesId, Guid lineId, Guid batchId, int quantity, CancellationToken cancellationToken = default)
+    {
+        if (inventory is null) throw new InvalidOperationException("Inventory persistence is not configured.");
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var sale = await db.Sales.SingleOrDefaultAsync(x => x.Id == salesId, cancellationToken) ?? throw new InvalidOperationException("Sale does not exist.");
+        if (sale.Status != SalesDocumentStatus.Draft) throw new InvalidOperationException("Only drafts can be posted.");
+        var line = await db.SalesLines.SingleOrDefaultAsync(x => x.Id == lineId && x.SalesId == salesId, cancellationToken) ?? throw new InvalidOperationException("Sales line does not exist.");
+        if (quantity <= 0 || quantity > line.Quantity) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (await db.SalesAllocations.AnyAsync(x => x.SalesLineId == lineId, cancellationToken)) throw new InvalidOperationException("Sales line is already allocated.");
+        await inventory.PostMovementAsync(new StockIssue(line.ProductId, batchId, BoxQuantity.Positive(quantity), StockCondition.Available, $"SALE:{salesId}", DateTimeOffset.UtcNow), cancellationToken);
+        db.SalesAllocations.Add(new SalesAllocationRecord { Id = Guid.NewGuid(), SalesLineId = lineId, BatchId = batchId, Quantity = quantity });
+        sale.Status = SalesDocumentStatus.Posted;
+        await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
+        if (audit is not null) await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "post", EntityType = "Sales", EntityId = salesId.ToString(), AfterJson = $"{{\"batchId\":\"{batchId}\",\"quantity\":{quantity}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);
+    }
+}

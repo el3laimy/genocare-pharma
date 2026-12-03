@@ -2,6 +2,7 @@ using GenoCare.Domain.Catalog;
 using GenoCare.Domain.Inventory;
 using GenoCare.Domain.Parties;
 using GenoCare.Domain.Purchasing;
+using GenoCare.Domain.Sales;
 using GenoCare.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -141,6 +142,46 @@ public sealed class SqlitePersistenceTests
         Assert.Equal(new StockBalance(4, 0, 0), await new InventoryPersistence(database.Factory).GetBalanceAsync(batch.Id));
         Assert.Equal(PurchaseStatus.Received, await read.Purchases.Select(x => x.Status).SingleAsync());
         Assert.Equal(24m, await read.SupplierLedgerEntries.Select(x => x.Amount).SingleAsync());
+    }
+
+    [Fact]
+    public async Task SalesPersistsPriceDiscountAndBonusSnapshots()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل مبيعات");
+        await new PartyPersistence(database.Factory).AddAsync(customer);
+        var product = Product.Create("GC-SALE", "صنف بيع", 20, 10);
+        await new CatalogPersistence(database.Factory).AddProductAsync(product);
+        var order = SalesOrder.Create(customer.Id, "SO-001", [SalesLine.Create(product.Id, 2, 20, 3, 1)]);
+        await new SalesPersistence(database.Factory).AddAsync(order);
+        await using var db = database.CreateContext();
+        var line = await db.SalesLines.SingleAsync();
+        Assert.Equal(20m, line.UnitPrice);
+        Assert.Equal(3m, line.Discount);
+        Assert.Equal(1, line.BonusQuantity);
+        Assert.Equal("SO-001", await db.Sales.Select(x => x.Reference).SingleAsync());
+    }
+
+    [Fact]
+    public async Task PostingSaleIssuesInventoryOnceAndRejectsDuplicatePosting()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل ترحيل");
+        await new PartyPersistence(database.Factory).AddAsync(customer);
+        var product = Product.Create("GC-POST", "صنف ترحيل", 20, 10);
+        var batch = Batch.Create(product.Id, "LOT-POST", new DateOnly(2028, 1, 1));
+        await using (var seed = database.CreateContext()) { seed.Products.Add(product); seed.Batches.Add(batch); await seed.SaveChangesAsync(); }
+        var inventory = new InventoryPersistence(database.Factory);
+        await inventory.PostMovementAsync(new StockReceipt(product.Id, batch.Id, BoxQuantity.Positive(5), StockCondition.Available, "OPEN-SALE", At));
+        var order = SalesOrder.Create(customer.Id, "SO-POST", [SalesLine.Create(product.Id, 3, 20)]);
+        await new SalesPersistence(database.Factory).AddAsync(order);
+        await using var read = database.CreateContext();
+        var lineId = await read.SalesLines.Select(x => x.Id).SingleAsync();
+        var sales = new SalesPersistence(database.Factory, inventory);
+        await sales.PostAsync(order.Id, lineId, batch.Id, 3);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sales.PostAsync(order.Id, lineId, batch.Id, 3));
+        Assert.Equal(new StockBalance(2, 0, 0), await inventory.GetBalanceAsync(batch.Id));
+        Assert.Equal(SalesDocumentStatus.Posted, await read.Sales.Select(x => x.Status).SingleAsync());
     }
 
     [Fact]
