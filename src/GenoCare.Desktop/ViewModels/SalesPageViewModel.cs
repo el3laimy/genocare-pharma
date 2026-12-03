@@ -15,6 +15,7 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
     public ObservableCollection<PartyRecord> Customers { get; } = [];
     public ObservableCollection<Product> Products { get; } = [];
     public ObservableCollection<FefoCandidate> FefoCandidates { get; } = [];
+    [ObservableProperty] public partial SalesRecord? SelectedSale { get; set; }
     [ObservableProperty] public partial PartyRecord? SelectedCustomer { get; set; }
     [ObservableProperty] public partial Product? SelectedProduct { get; set; }
     [ObservableProperty] public partial string Reference { get; set; } = string.Empty;
@@ -50,6 +51,18 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
             if (!int.TryParse(QuantityText, out var quantity) || !decimal.TryParse(PriceText, out var price) || !decimal.TryParse(DiscountText, out var discount) || !int.TryParse(BonusText, out var bonus)) throw new ArgumentException("بيانات الفاتورة غير صحيحة.");
             await sales.AddAsync(SalesOrder.Create(SelectedCustomer.Id, Reference, [SalesLine.Create(SelectedProduct.Id, quantity, price, discount, bonus)]), cancellationToken);
             await LoadAsync(cancellationToken); Reference = string.Empty;
+        }
+        catch (Exception exception) { ErrorMessage = exception.Message; }
+    }
+
+    [RelayCommand]
+    public async Task ReverseAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (SelectedSale is null) throw new ArgumentException("اختر فاتورة مرحّلة.");
+            await sales.ReverseAsync(SelectedSale.Id, cancellationToken);
+            await LoadAsync(cancellationToken);
         }
         catch (Exception exception) { ErrorMessage = exception.Message; }
     }
