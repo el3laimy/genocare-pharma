@@ -36,4 +36,19 @@ public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contex
         await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
         if (audit is not null) await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "post", EntityType = "Sales", EntityId = salesId.ToString(), AfterJson = $"{{\"batchId\":\"{batchId}\",\"quantity\":{quantity}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);
     }
+
+    public async Task ReverseAsync(Guid salesId, CancellationToken cancellationToken = default)
+    {
+        if (inventory is null) throw new InvalidOperationException("Inventory persistence is not configured.");
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var sale = await db.Sales.SingleOrDefaultAsync(x => x.Id == salesId, cancellationToken) ?? throw new InvalidOperationException("Sale does not exist.");
+        if (sale.Status != SalesDocumentStatus.Posted) throw new InvalidOperationException("Only posted sales can be reversed.");
+        var allocations = await db.SalesAllocations.Join(db.SalesLines, a => a.SalesLineId, l => l.Id, (a, l) => new { a, l }).Where(x => x.l.SalesId == salesId).ToListAsync(cancellationToken);
+        if (allocations.Count == 0) throw new InvalidOperationException("Posted sale has no stock allocation.");
+        foreach (var item in allocations)
+            await inventory.PostMovementAsync(new StockReceipt(item.l.ProductId, item.a.BatchId, BoxQuantity.Positive(item.a.Quantity), StockCondition.Available, $"SALE-REVERSAL:{salesId}", DateTimeOffset.UtcNow), cancellationToken);
+        sale.Status = SalesDocumentStatus.Reversed;
+        await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
+        if (audit is not null) await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "reverse", EntityType = "Sales", EntityId = salesId.ToString(), AfterJson = $"{{\"allocations\":{allocations.Count}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);
+    }
 }

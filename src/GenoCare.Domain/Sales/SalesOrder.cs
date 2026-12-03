@@ -33,4 +33,5 @@ public sealed class SalesOrder
         return new SalesOrder(id ?? Guid.NewGuid(), customerId, reference.Trim(), materialized);
     }
     public void Post() { if (Status != SalesDocumentStatus.Draft) throw new InvalidOperationException("Only drafts can be posted."); Status = SalesDocumentStatus.Posted; }
+    public void Reverse() { if (Status != SalesDocumentStatus.Posted) throw new InvalidOperationException("Only posted sales can be reversed."); Status = SalesDocumentStatus.Reversed; }
 }

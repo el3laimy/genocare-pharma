@@ -21,4 +21,15 @@ public sealed class SalesTests
         order.Post();
         Assert.Throws<InvalidOperationException>(() => order.Post());
     }
+
+    [Fact]
+    public void ReversedOrderCannotBeReversedTwice()
+    {
+        var order = SalesOrder.Create(Guid.NewGuid(), "SO-003", [SalesLine.Create(Guid.NewGuid(), 1, 5)]);
+        Assert.Throws<InvalidOperationException>(() => order.Reverse());
+        order.Post();
+        order.Reverse();
+        Assert.Equal(SalesDocumentStatus.Reversed, order.Status);
+        Assert.Throws<InvalidOperationException>(() => order.Reverse());
+    }
 }
