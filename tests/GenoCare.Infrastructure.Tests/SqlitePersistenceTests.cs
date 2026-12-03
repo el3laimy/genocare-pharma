@@ -185,6 +185,29 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task ReversingPostedSaleRestoresInventoryAndStatus()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل عكس");
+        await new PartyPersistence(database.Factory).AddAsync(customer);
+        var product = Product.Create("GC-REVERSE", "صنف عكس", 20, 10);
+        var batch = Batch.Create(product.Id, "LOT-REVERSE", new DateOnly(2028, 1, 1));
+        await using (var seed = database.CreateContext()) { seed.Products.Add(product); seed.Batches.Add(batch); await seed.SaveChangesAsync(); }
+        var inventory = new InventoryPersistence(database.Factory);
+        await inventory.PostMovementAsync(new StockReceipt(product.Id, batch.Id, BoxQuantity.Positive(5), StockCondition.Available, "OPEN-REVERSE", At));
+        var order = SalesOrder.Create(customer.Id, "SO-REVERSE", [SalesLine.Create(product.Id, 3, 20)]);
+        await new SalesPersistence(database.Factory).AddAsync(order);
+        await using var read = database.CreateContext();
+        var lineId = await read.SalesLines.Select(x => x.Id).SingleAsync();
+        var sales = new SalesPersistence(database.Factory, inventory);
+        await sales.PostAsync(order.Id, lineId, batch.Id, 3);
+        await sales.ReverseAsync(order.Id);
+        Assert.Equal(new StockBalance(5, 0, 0), await inventory.GetBalanceAsync(batch.Id));
+        Assert.Equal(SalesDocumentStatus.Reversed, await read.Sales.Select(x => x.Status).SingleAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sales.ReverseAsync(order.Id));
+    }
+
+    [Fact]
     public async Task ProductCodeAndBatchIdentityAreUnique()
     {
         await using var database = await TestDatabase.CreateAsync();
