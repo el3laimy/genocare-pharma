@@ -70,7 +70,6 @@ public partial class PurchasePageViewModel(PurchasePersistence purchases, PartyP
             if (SelectedPurchase is null || SelectedLine is null || !Guid.TryParse(BatchIdText, out var batchId))
                 throw new ArgumentException("اختر الفاتورة والسطر وأدخل معرّف التشغيلة.");
             if (!int.TryParse(QuantityText, out var quantity)) throw new ArgumentException("أدخل كمية صحيحة.");
-            if (!Guid.TryParse(BatchIdText, out var batchId)) throw new ArgumentException("أدخل معرّف التشغيلة.");
             await purchases.ReceiveAndPostInventoryAsync(SelectedPurchase.Id, SelectedLine.Id, batchId, quantity, cancellationToken: cancellationToken);
             await LoadAsync(cancellationToken);
             BatchIdText = string.Empty;
