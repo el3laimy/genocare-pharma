@@ -8,6 +8,14 @@ public sealed record CatalogImportResult(IReadOnlyList<Product> Products, IReadO
 
 public static class CatalogImportUseCases
 {
+    public static string ExportCsv(IEnumerable<Product> products)
+    {
+        ArgumentNullException.ThrowIfNull(products);
+        var lines = new List<string> { "InternalCode,Name,Retail,Purchase" };
+        lines.AddRange(products.Select(product => string.Join(',', product.InternalCode, product.ArabicName, product.CurrentRetailPrice, product.CurrentPurchasePrice)));
+        return string.Join(Environment.NewLine, lines);
+    }
+
     public static CatalogImportResult ParseCsv(string csv)
     {
         ArgumentNullException.ThrowIfNull(csv);
