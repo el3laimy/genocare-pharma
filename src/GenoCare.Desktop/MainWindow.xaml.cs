@@ -44,5 +44,7 @@ public sealed partial class MainWindow : Window
             ContentFrame.Navigate(typeof(PurchasePage), App.Services.GetRequiredService<PurchasePageViewModel>());
         else if (item.Tag?.ToString() == "Sales")
             ContentFrame.Navigate(typeof(SalesPage), App.Services.GetRequiredService<SalesPageViewModel>());
+        else if (item.Tag?.ToString() == "Payments")
+            ContentFrame.Navigate(typeof(PaymentPage), App.Services.GetRequiredService<PaymentPageViewModel>());
     }
 }

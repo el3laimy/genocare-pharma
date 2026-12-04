@@ -12,6 +12,7 @@
             <muxc:NavigationViewItem Content="الأطراف" Tag="Parties" />
             <muxc:NavigationViewItem Content="المشتريات والاستلام" Tag="Purchases" />
             <muxc:NavigationViewItem Content="المبيعات والفواتير" Tag="Sales" />
+            <muxc:NavigationViewItem Content="التحصيل" Tag="Payments" />
             </muxc:NavigationView.MenuItems>
             <Frame x:Name="ContentFrame" />
         </muxc:NavigationView>
