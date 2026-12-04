@@ -1,0 +1,6 @@
+<Page x:Class="GenoCare.Desktop.Pages.DeliveryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" FlowDirection="RightToLeft">
+ <Grid Padding="24" RowSpacing="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="التسليم" FontSize="26"/><ComboBox Header="الفاتورة" Width="230" ItemsSource="{Binding PostedSales}" SelectedItem="{Binding SelectedSale, Mode=TwoWay}" DisplayMemberPath="Reference"/><TextBox Header="المندوب" Width="150" Text="{Binding Representative, Mode=TwoWay}"/><Button Content="إنشاء" Command="{Binding CreateCommand}"/></StackPanel>
+  <TextBlock Grid.Row="1" Text="{Binding ErrorMessage}" Foreground="Red"/>
+ </Grid>
+</Page>

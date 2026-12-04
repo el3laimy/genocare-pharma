@@ -43,6 +43,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddTransient<PurchasePageViewModel>();
         services.AddTransient<SalesPageViewModel>();
         services.AddTransient<PaymentPageViewModel>();
+        services.AddTransient<DeliveryPageViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();
     }
