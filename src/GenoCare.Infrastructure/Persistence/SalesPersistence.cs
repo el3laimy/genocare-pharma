@@ -52,4 +52,17 @@ public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contex
         await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
         if (audit is not null) await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "reverse", EntityType = "Sales", EntityId = salesId.ToString(), AfterJson = $"{{\"allocations\":{allocations.Count}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);
     }
+
+    public async Task ReturnAsync(SalesReturn salesReturn, Guid batchId, CancellationToken cancellationToken = default)
+    {
+        if (inventory is null) throw new InvalidOperationException("Inventory persistence is not configured.");
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var line = await db.SalesLines.SingleOrDefaultAsync(x => x.Id == salesReturn.SalesLineId && x.SalesId == salesReturn.SalesId, cancellationToken) ?? throw new InvalidOperationException("Sales line does not exist.");
+        var allocated = await db.SalesAllocations.Where(x => x.SalesLineId == line.Id && x.BatchId == batchId).SumAsync(x => x.Quantity, cancellationToken);
+        var returned = await db.SalesReturns.Where(x => x.SalesLineId == line.Id).SumAsync(x => x.Quantity, cancellationToken);
+        if (salesReturn.Quantity > allocated - returned) throw new InvalidOperationException("Return quantity exceeds the sold allocation.");
+        await inventory.PostMovementAsync(new StockReceipt(line.ProductId, batchId, BoxQuantity.Positive(salesReturn.Quantity), StockCondition.Available, $"RETURN:{salesReturn.Reference}", DateTimeOffset.UtcNow), cancellationToken);
+        db.SalesReturns.Add(new SalesReturnRecord { Id = Guid.NewGuid(), SalesId = salesReturn.SalesId, SalesLineId = salesReturn.SalesLineId, Quantity = salesReturn.Quantity, Reference = salesReturn.Reference, CreatedAt = DateTimeOffset.UtcNow });
+        await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
+    }
 }

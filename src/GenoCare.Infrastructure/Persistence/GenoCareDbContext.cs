@@ -20,6 +20,7 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
     public DbSet<SalesLineRecord> SalesLines => Set<SalesLineRecord>();
     public DbSet<SalesAllocationRecord> SalesAllocations => Set<SalesAllocationRecord>();
     public DbSet<PaymentRecord> Payments => Set<PaymentRecord>();
+    public DbSet<SalesReturnRecord> SalesReturns => Set<SalesReturnRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -154,6 +155,8 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
         {
             entity.ToTable("Payments"); entity.HasKey(x => x.Id); entity.Property(x => x.Amount).HasConversion(moneyConverter).HasColumnType("TEXT").IsRequired(); entity.Property(x => x.Reference).HasMaxLength(100).IsRequired(); entity.Property(x => x.OccurredAt).IsRequired(); entity.HasIndex(x => x.Reference).IsUnique(); entity.HasIndex(x => new { x.CustomerId, x.OccurredAt }); entity.HasOne<PartyRecord>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<SalesReturnRecord>(entity =>
+        { entity.ToTable("SalesReturns"); entity.HasKey(x => x.Id); entity.Property(x => x.Reference).HasMaxLength(100).IsRequired(); entity.HasIndex(x => x.Reference).IsUnique(); entity.HasIndex(x => new { x.SalesId, x.SalesLineId }); entity.HasOne<SalesRecord>().WithMany().HasForeignKey(x => x.SalesId).OnDelete(DeleteBehavior.Cascade); entity.HasOne<SalesLineRecord>().WithMany().HasForeignKey(x => x.SalesLineId).OnDelete(DeleteBehavior.Restrict); });
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

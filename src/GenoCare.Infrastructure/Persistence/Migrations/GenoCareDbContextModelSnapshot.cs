@@ -90,6 +90,305 @@ namespace GenoCare.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.AuditEntryRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AfterJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.ToTable("AuditEntries", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PartyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OpeningBalance")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "Name");
+
+                    b.ToTable("Parties", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Parties_Kind_Valid", "Kind IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PaymentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Amount")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId", "OccurredAt");
+
+                    b.ToTable("Payments", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseLineRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderedQuantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ReceivedQuantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UnitCost")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("PurchaseId");
+
+                    b.ToTable("PurchaseLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseLines_OrderedQuantity_Positive", "OrderedQuantity > 0");
+
+                            t.HasCheckConstraint("CK_PurchaseLines_ReceivedQuantity_Valid", "ReceivedQuantity >= 0 AND ReceivedQuantity <= OrderedQuantity");
+                        });
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("Purchases", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesAllocationRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SalesLineId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("SalesLineId", "BatchId")
+                        .IsUnique();
+
+                    b.ToTable("SalesAllocations", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesLineRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BonusQuantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Discount")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SalesId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UnitPrice")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SalesId");
+
+                    b.ToTable("SalesLines", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.ToTable("Sales", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesReturnRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SalesId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SalesLineId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("SalesLineId");
+
+                    b.HasIndex("SalesId", "SalesLineId");
+
+                    b.ToTable("SalesReturns", (string)null);
+                });
+
             modelBuilder.Entity("GenoCare.Infrastructure.Persistence.StockMovementRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -147,6 +446,68 @@ namespace GenoCare.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SupplierLedgerEntryRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Amount")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PurchaseId")
+                        .IsUnique();
+
+                    b.HasIndex("SupplierId", "OccurredAt");
+
+                    b.ToTable("SupplierLedgerEntries", (string)null);
+                });
+
+            modelBuilder.Entity("GenoCare.Domain.Catalog.Batch", b =>
+                {
+                    b.HasOne("GenoCare.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PaymentRecord", b =>
+                {
+                    b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseLineRecord", b =>
+                {
+                    b.HasOne("GenoCare.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GenoCare.Infrastructure.Persistence.PurchaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseRecord", b =>
                 {
                     b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null)
@@ -156,136 +517,56 @@ namespace GenoCare.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.AuditEntryRecord", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Actor")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("AfterJson")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("BeforeJson")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("EntityId")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("EntityType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTimeOffset>("OccurredAt")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-                    b.HasIndex("OccurredAt");
-                    b.ToTable("AuditEntries");
-                });
-
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PartyRecord", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
-                    b.Property<int>("Kind").HasColumnType("INTEGER");
-                    b.Property<string>("Name").IsRequired().HasMaxLength(200).HasColumnType("TEXT");
-                    b.Property<string>("Phone").HasMaxLength(50).HasColumnType("TEXT");
-                    b.Property<string>("OpeningBalance").IsRequired().HasColumnType("TEXT");
-                    b.Property<bool>("IsActive").HasColumnType("INTEGER");
-                    b.HasKey("Id");
-                    b.HasIndex("Kind", "Name");
-                    b.ToTable("Parties", null, t => t.HasCheckConstraint("CK_Parties_Kind_Valid", "Kind IN (1, 2)"));
-                });
-
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseRecord", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
-                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("TEXT");
-                    b.Property<string>("Reference").IsRequired().HasMaxLength(100).HasColumnType("TEXT");
-                    b.Property<int>("Status").HasColumnType("INTEGER");
-                    b.Property<Guid>("SupplierId").HasColumnType("TEXT");
-                    b.HasKey("Id");
-                    b.HasIndex("Reference").IsUnique();
-                    b.HasIndex("SupplierId");
-                    b.ToTable("Purchases");
-                });
-
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseLineRecord", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
-                    b.Property<Guid>("ProductId").HasColumnType("TEXT");
-                    b.Property<Guid>("PurchaseId").HasColumnType("TEXT");
-                    b.Property<int>("OrderedQuantity").HasColumnType("INTEGER");
-                    b.Property<int>("ReceivedQuantity").HasColumnType("INTEGER");
-                    b.Property<string>("UnitCost").IsRequired().HasColumnType("TEXT");
-                    b.HasKey("Id");
-                    b.HasIndex("ProductId");
-                    b.HasIndex("PurchaseId");
-                    b.ToTable("PurchaseLines", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_PurchaseLines_OrderedQuantity_Positive", "OrderedQuantity > 0");
-                            t.HasCheckConstraint("CK_PurchaseLines_ReceivedQuantity_Valid", "ReceivedQuantity >= 0 AND ReceivedQuantity <= OrderedQuantity");
-                        });
-                });
-
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SupplierLedgerEntryRecord", b =>
-                {
-                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
-                    b.Property<string>("Amount").IsRequired().HasColumnType("TEXT");
-                    b.Property<DateTimeOffset>("OccurredAt").HasColumnType("TEXT");
-                    b.Property<Guid>("PurchaseId").HasColumnType("TEXT");
-                    b.Property<Guid>("SupplierId").HasColumnType("TEXT");
-                    b.HasKey("Id");
-                    b.HasIndex("PurchaseId").IsUnique();
-                    b.HasIndex("SupplierId", "OccurredAt");
-                    b.ToTable("SupplierLedgerEntries");
-                });
-
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesRecord", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
-                    b.Property<Guid>("CustomerId").HasColumnType("TEXT");
-                    b.Property<string>("Reference").IsRequired().HasMaxLength(100).HasColumnType("TEXT");
-                    b.Property<int>("Status").HasColumnType("INTEGER");
-                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("TEXT");
-                    b.HasKey("Id"); b.HasIndex("Reference").IsUnique(); b.HasIndex("CustomerId"); b.ToTable("Sales");
-                });
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesLineRecord", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
-                    b.Property<Guid>("SalesId").HasColumnType("TEXT"); b.Property<Guid>("ProductId").HasColumnType("TEXT");
-                    b.Property<int>("Quantity").HasColumnType("INTEGER"); b.Property<string>("UnitPrice").IsRequired().HasColumnType("TEXT"); b.Property<string>("Discount").IsRequired().HasColumnType("TEXT"); b.Property<int>("BonusQuantity").HasColumnType("INTEGER");
-                    b.HasKey("Id"); b.HasIndex("SalesId"); b.HasIndex("ProductId"); b.ToTable("SalesLines");
-                });
             modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesAllocationRecord", b =>
                 {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT"); b.Property<Guid>("SalesLineId").HasColumnType("TEXT"); b.Property<Guid>("BatchId").HasColumnType("TEXT"); b.Property<int>("Quantity").HasColumnType("INTEGER"); b.HasKey("Id"); b.HasIndex("BatchId"); b.HasIndex("SalesLineId", "BatchId").IsUnique(); b.ToTable("SalesAllocations");
-                });
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PaymentRecord", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
-                    b.Property<Guid>("CustomerId").HasColumnType("TEXT"); b.Property<string>("Amount").IsRequired().HasColumnType("TEXT");
-                    b.Property<string>("Reference").IsRequired().HasMaxLength(100).HasColumnType("TEXT"); b.Property<DateTimeOffset>("OccurredAt").HasColumnType("TEXT");
-                    b.HasKey("Id"); b.HasIndex("Reference").IsUnique(); b.HasIndex("CustomerId", "OccurredAt"); b.ToTable("Payments");
+                    b.HasOne("GenoCare.Domain.Catalog.Batch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GenoCare.Infrastructure.Persistence.SalesLineRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SalesLineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
-            modelBuilder.Entity("GenoCare.Domain.Catalog.Batch", b =>
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesLineRecord", b =>
                 {
                     b.HasOne("GenoCare.Domain.Catalog.Product", null)
                         .WithMany()
                         .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GenoCare.Infrastructure.Persistence.SalesRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SalesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesRecord", b =>
+                {
+                    b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesReturnRecord", b =>
+                {
+                    b.HasOne("GenoCare.Infrastructure.Persistence.SalesRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SalesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GenoCare.Infrastructure.Persistence.SalesLineRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SalesLineId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -306,51 +587,19 @@ namespace GenoCare.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PurchaseLineRecord", b =>
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SupplierLedgerEntryRecord", b =>
                 {
                     b.HasOne("GenoCare.Infrastructure.Persistence.PurchaseRecord", null)
                         .WithMany()
                         .HasForeignKey("PurchaseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                    b.HasOne("GenoCare.Domain.Catalog.Product", null)
-                        .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
 
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SupplierLedgerEntryRecord", b =>
-                {
                     b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null)
                         .WithMany()
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-                    b.HasOne("GenoCare.Infrastructure.Persistence.PurchaseRecord", null)
-                        .WithMany()
-                        .HasForeignKey("PurchaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesRecord", b =>
-                {
-                    b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null).WithMany().HasForeignKey("CustomerId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                });
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesLineRecord", b =>
-                {
-                    b.HasOne("GenoCare.Infrastructure.Persistence.SalesRecord", null).WithMany().HasForeignKey("SalesId").OnDelete(DeleteBehavior.Cascade).IsRequired();
-                    b.HasOne("GenoCare.Domain.Catalog.Product", null).WithMany().HasForeignKey("ProductId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                });
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.SalesAllocationRecord", b =>
-                {
-                    b.HasOne("GenoCare.Infrastructure.Persistence.SalesLineRecord", null).WithMany().HasForeignKey("SalesLineId").OnDelete(DeleteBehavior.Cascade).IsRequired();
-                    b.HasOne("GenoCare.Domain.Catalog.Batch", null).WithMany().HasForeignKey("BatchId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                });
-            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PaymentRecord", b =>
-                {
-                    b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null).WithMany().HasForeignKey("CustomerId").OnDelete(DeleteBehavior.Restrict).IsRequired();
                 });
 #pragma warning restore 612, 618
         }

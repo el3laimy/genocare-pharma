@@ -208,6 +208,21 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task ReturnRestoresAllocatedStockAndRejectsExcess()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل مرتجع"); await new PartyPersistence(database.Factory).AddAsync(customer);
+        var product = Product.Create("GC-RETURN", "صنف مرتجع", 10, 5); var batch = Batch.Create(product.Id, "LOT-RETURN", new DateOnly(2028, 1, 1));
+        await using (var seed = database.CreateContext()) { seed.Products.Add(product); seed.Batches.Add(batch); await seed.SaveChangesAsync(); }
+        var inventory = new InventoryPersistence(database.Factory); await inventory.PostMovementAsync(new StockReceipt(product.Id, batch.Id, BoxQuantity.Positive(3), StockCondition.Available, "OPEN-RETURN", At));
+        var order = SalesOrder.Create(customer.Id, "SO-RETURN", [SalesLine.Create(product.Id, 2, 10)]); await new SalesPersistence(database.Factory).AddAsync(order);
+        await using var read = database.CreateContext(); var lineId = await read.SalesLines.Select(x => x.Id).SingleAsync(); var sales = new SalesPersistence(database.Factory, inventory);
+        await sales.PostAsync(order.Id, lineId, batch.Id, 2); await sales.ReturnAsync(SalesReturn.Create(order.Id, lineId, 1, "RET-001"), batch.Id);
+        Assert.Equal(new StockBalance(2, 0, 0), await inventory.GetBalanceAsync(batch.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sales.ReturnAsync(SalesReturn.Create(order.Id, lineId, 2, "RET-002"), batch.Id));
+    }
+
+    [Fact]
     public async Task PaymentPersistsAndSumsByCustomer()
     {
         await using var database = await TestDatabase.CreateAsync();
