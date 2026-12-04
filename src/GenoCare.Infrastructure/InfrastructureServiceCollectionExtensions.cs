@@ -25,6 +25,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PurchasePersistence>();
         services.AddScoped<IPurchaseReceivingStore>(sp => sp.GetRequiredService<PurchasePersistence>());
         services.AddScoped<SalesPersistence>();
+        services.AddScoped<PaymentPersistence>();
         return services;
     }
 }

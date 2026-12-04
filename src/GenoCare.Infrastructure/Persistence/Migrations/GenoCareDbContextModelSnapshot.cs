@@ -273,6 +273,13 @@ namespace GenoCare.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT"); b.Property<Guid>("SalesLineId").HasColumnType("TEXT"); b.Property<Guid>("BatchId").HasColumnType("TEXT"); b.Property<int>("Quantity").HasColumnType("INTEGER"); b.HasKey("Id"); b.HasIndex("BatchId"); b.HasIndex("SalesLineId", "BatchId").IsUnique(); b.ToTable("SalesAllocations");
                 });
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PaymentRecord", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
+                    b.Property<Guid>("CustomerId").HasColumnType("TEXT"); b.Property<string>("Amount").IsRequired().HasColumnType("TEXT");
+                    b.Property<string>("Reference").IsRequired().HasMaxLength(100).HasColumnType("TEXT"); b.Property<DateTimeOffset>("OccurredAt").HasColumnType("TEXT");
+                    b.HasKey("Id"); b.HasIndex("Reference").IsUnique(); b.HasIndex("CustomerId", "OccurredAt"); b.ToTable("Payments");
+                });
 
             modelBuilder.Entity("GenoCare.Domain.Catalog.Batch", b =>
                 {
@@ -340,6 +347,10 @@ namespace GenoCare.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("GenoCare.Infrastructure.Persistence.SalesLineRecord", null).WithMany().HasForeignKey("SalesLineId").OnDelete(DeleteBehavior.Cascade).IsRequired();
                     b.HasOne("GenoCare.Domain.Catalog.Batch", null).WithMany().HasForeignKey("BatchId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                });
+            modelBuilder.Entity("GenoCare.Infrastructure.Persistence.PaymentRecord", b =>
+                {
+                    b.HasOne("GenoCare.Infrastructure.Persistence.PartyRecord", null).WithMany().HasForeignKey("CustomerId").OnDelete(DeleteBehavior.Restrict).IsRequired();
                 });
 #pragma warning restore 612, 618
         }

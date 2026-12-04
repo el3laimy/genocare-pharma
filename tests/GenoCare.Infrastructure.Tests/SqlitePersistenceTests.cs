@@ -208,6 +208,19 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task PaymentPersistsAndSumsByCustomer()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل تحصيل");
+        await new PartyPersistence(database.Factory).AddAsync(customer);
+        var payments = new PaymentPersistence(database.Factory);
+        await payments.AddAsync(Payment.Create(customer.Id, 10m, "PAY-001", At));
+        await payments.AddAsync(Payment.Create(customer.Id, 7.5m, "PAY-002", At.AddDays(1)));
+        Assert.Equal(17.5m, await payments.GetCustomerPaymentsAsync(customer.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => payments.AddAsync(Payment.Create(Guid.NewGuid(), 1m, "PAY-003", At)));
+    }
+
+    [Fact]
     public async Task ProductCodeAndBatchIdentityAreUnique()
     {
         await using var database = await TestDatabase.CreateAsync();
