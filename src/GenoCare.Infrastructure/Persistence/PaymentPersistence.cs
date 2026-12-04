@@ -21,4 +21,16 @@ public sealed class PaymentPersistence(IDbContextFactory<GenoCareDbContext> cont
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.Payments.Where(x => x.CustomerId == customerId).SumAsync(x => x.Amount, cancellationToken);
     }
+
+    public async Task<decimal> GetCustomerBalanceAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var opening = await db.Parties.Where(x => x.Id == customerId && x.Kind == PartyKind.Customer).Select(x => (decimal?)x.OpeningBalance).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new InvalidOperationException("Customer does not exist.");
+        var salesLines = await db.Sales.Where(x => x.CustomerId == customerId && x.Status == GenoCare.Domain.Sales.SalesDocumentStatus.Posted)
+            .Join(db.SalesLines, sale => sale.Id, line => line.SalesId, (_, line) => new { line.UnitPrice, line.Discount }).ToListAsync(cancellationToken);
+        var salesTotal = salesLines.Sum(x => x.UnitPrice - x.Discount);
+        var paymentsTotal = await db.Payments.Where(x => x.CustomerId == customerId).SumAsync(x => x.Amount, cancellationToken);
+        return opening + salesTotal - paymentsTotal;
+    }
 }

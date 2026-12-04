@@ -217,6 +217,7 @@ public sealed class SqlitePersistenceTests
         await payments.AddAsync(Payment.Create(customer.Id, 10m, "PAY-001", At));
         await payments.AddAsync(Payment.Create(customer.Id, 7.5m, "PAY-002", At.AddDays(1)));
         Assert.Equal(17.5m, await payments.GetCustomerPaymentsAsync(customer.Id));
+        Assert.Equal(-17.5m, await payments.GetCustomerBalanceAsync(customer.Id));
         await Assert.ThrowsAsync<InvalidOperationException>(() => payments.AddAsync(Payment.Create(Guid.NewGuid(), 1m, "PAY-003", At)));
     }
 
