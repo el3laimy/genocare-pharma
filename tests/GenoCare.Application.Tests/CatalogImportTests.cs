@@ -8,8 +8,8 @@ public sealed class CatalogImportTests
     [Fact]
     public void CsvImportIsDryRunAndReportsInvalidRows()
     {
-        var result = CatalogImportUseCases.ParseCsv("InternalCode,Name,Retail,Purchase\nA-1,صنف,10,6\nA-2,خطأ,x,2");
-        Assert.Single(result.Products); Assert.Single(result.Errors); Assert.Equal(3, result.Errors[0].Line);
+        var result = CatalogImportUseCases.ParseCsv("InternalCode,Name,Retail,Purchase\nA-1,صنف,10,6\nA-1,مكرر,11,7\nA-2,خطأ,x,2");
+        Assert.Single(result.Products); Assert.Equal(2, result.Errors.Count); Assert.Equal(3, result.Errors[0].Line); Assert.Equal(4, result.Errors[1].Line);
     }
 
     [Fact]

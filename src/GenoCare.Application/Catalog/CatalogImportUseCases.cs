@@ -20,12 +20,14 @@ public static class CatalogImportUseCases
     {
         ArgumentNullException.ThrowIfNull(csv);
         var products = new List<Product>(); var errors = new List<CatalogImportError>();
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var lines = csv.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
         for (var index = 0; index < lines.Length; index++)
         {
             if (index == 0 && lines[index].StartsWith("InternalCode", StringComparison.OrdinalIgnoreCase)) continue;
             var fields = lines[index].Split(',');
             if (fields.Length != 4 || !decimal.TryParse(fields[2], out var retail) || !decimal.TryParse(fields[3], out var purchase)) { errors.Add(new(index + 1, "Expected code,name,retail price,purchase price.")); continue; }
+            if (!codes.Add(fields[0].Trim())) { errors.Add(new(index + 1, "Duplicate internal code.")); continue; }
             try { products.Add(Product.Create(fields[0], fields[1], retail, purchase)); }
             catch (Exception exception) { errors.Add(new(index + 1, exception.Message)); }
         }
