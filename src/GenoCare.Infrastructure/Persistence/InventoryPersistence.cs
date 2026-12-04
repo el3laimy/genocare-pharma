@@ -54,7 +54,8 @@ public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> co
     public async Task<IReadOnlyList<FefoCandidate>> ListFefoCandidatesAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var batches = await db.Batches.AsNoTracking().Where(x => x.ProductId == productId).OrderBy(x => x.ExpiryDate).ToListAsync(cancellationToken);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var batches = await db.Batches.AsNoTracking().Where(x => x.ProductId == productId && x.ExpiryDate >= today).OrderBy(x => x.ExpiryDate).ToListAsync(cancellationToken);
         var result = new List<FefoCandidate>();
         foreach (var batch in batches)
         {
