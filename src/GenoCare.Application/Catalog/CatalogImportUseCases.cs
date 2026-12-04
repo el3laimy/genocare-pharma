@@ -8,6 +8,15 @@ public sealed record CatalogImportResult(IReadOnlyList<Product> Products, IReadO
 
 public static class CatalogImportUseCases
 {
+    public static async Task<CatalogImportResult> ApplyAsync(string csv, IProductCatalogStore store, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var result = ParseCsv(csv);
+        if (result.Errors.Count > 0) throw new InvalidOperationException($"Import contains {result.Errors.Count} invalid row(s).");
+        foreach (var product in result.Products) await store.AddAsync(product, cancellationToken);
+        return result;
+    }
+
     public static string ExportCsv(IEnumerable<Product> products)
     {
         ArgumentNullException.ThrowIfNull(products);

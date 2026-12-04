@@ -5,6 +5,15 @@ namespace GenoCare.Application.Tests;
 
 public sealed class CatalogImportTests
 {
+    private sealed class FakeStore : IProductCatalogStore
+    {
+        public List<GenoCare.Domain.Catalog.Product> Items { get; } = [];
+        public Task AddAsync(GenoCare.Domain.Catalog.Product product, CancellationToken cancellationToken = default) { Items.Add(product); return Task.CompletedTask; }
+        public Task UpdateAsync(GenoCare.Domain.Catalog.Product product, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<GenoCare.Domain.Catalog.Product?> GetAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<GenoCare.Domain.Catalog.Product?>(null);
+        public Task<IReadOnlyList<GenoCare.Domain.Catalog.Product>> SearchAsync(string query, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<GenoCare.Domain.Catalog.Product>>(Items);
+    }
+
     [Fact]
     public void CsvImportIsDryRunAndReportsInvalidRows()
     {
@@ -19,5 +28,15 @@ public sealed class CatalogImportTests
         var csv = CatalogImportUseCases.ExportCsv([product]);
         Assert.Contains("InternalCode,Name,Retail,Purchase", csv);
         Assert.Contains("A-1,صنف,10,6", csv);
+    }
+
+    [Fact]
+    public async Task ApplyWritesOnlyAValidImport()
+    {
+        var store = new FakeStore();
+        await CatalogImportUseCases.ApplyAsync("InternalCode,Name,Retail,Purchase\nA-1,صنف,10,6", store);
+        Assert.Single(store.Items);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CatalogImportUseCases.ApplyAsync("InternalCode,Name,Retail,Purchase\nA-2,خطأ,x,6", store));
+        Assert.Single(store.Items);
     }
 }
