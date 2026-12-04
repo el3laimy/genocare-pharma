@@ -223,6 +223,18 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task StockReportListsAuthoritativeBalancesByBatch()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var productId = Guid.NewGuid(); var batchId = Guid.NewGuid(); await database.SeedBatchAsync(productId, batchId);
+        var inventory = new InventoryPersistence(database.Factory);
+        await inventory.PostMovementAsync(new StockReceipt(productId, batchId, BoxQuantity.Positive(4), StockCondition.Available, "REPORT", At));
+        var row = Assert.Single(await inventory.ListStockReportAsync());
+        Assert.Equal(4, row.Available);
+        Assert.Equal(batchId, row.BatchId);
+    }
+
+    [Fact]
     public async Task PaymentPersistsAndSumsByCustomer()
     {
         await using var database = await TestDatabase.CreateAsync();

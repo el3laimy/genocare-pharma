@@ -7,6 +7,20 @@ namespace GenoCare.Infrastructure.Persistence;
 
 public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> contextFactory) : IInventoryReadStore, IInventoryWriter
 {
+    public sealed record StockReportRow(Guid ProductId, Guid BatchId, DateOnly ExpiryDate, int Available, int Quarantined, int Damaged);
+
+    public async Task<IReadOnlyList<StockReportRow>> ListStockReportAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var batches = await db.Batches.AsNoTracking().OrderBy(x => x.ExpiryDate).ToListAsync(cancellationToken);
+        var rows = new List<StockReportRow>(batches.Count);
+        foreach (var batch in batches)
+        {
+            var balance = await GetBalanceAsync(db, batch.Id, cancellationToken);
+            rows.Add(new StockReportRow(batch.ProductId, batch.Id, batch.ExpiryDate, balance.Available, balance.Quarantined, balance.Damaged));
+        }
+        return rows;
+    }
     public async Task PostMovementAsync(StockMovement movement, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(movement);
