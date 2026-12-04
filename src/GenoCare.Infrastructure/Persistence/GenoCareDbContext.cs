@@ -21,6 +21,7 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
     public DbSet<SalesAllocationRecord> SalesAllocations => Set<SalesAllocationRecord>();
     public DbSet<PaymentRecord> Payments => Set<PaymentRecord>();
     public DbSet<SalesReturnRecord> SalesReturns => Set<SalesReturnRecord>();
+    public DbSet<DeliveryRecord> Deliveries => Set<DeliveryRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -157,6 +158,8 @@ public sealed class GenoCareDbContext(DbContextOptions<GenoCareDbContext> option
         });
         modelBuilder.Entity<SalesReturnRecord>(entity =>
         { entity.ToTable("SalesReturns"); entity.HasKey(x => x.Id); entity.Property(x => x.Reference).HasMaxLength(100).IsRequired(); entity.HasIndex(x => x.Reference).IsUnique(); entity.HasIndex(x => new { x.SalesId, x.SalesLineId }); entity.HasOne<SalesRecord>().WithMany().HasForeignKey(x => x.SalesId).OnDelete(DeleteBehavior.Cascade); entity.HasOne<SalesLineRecord>().WithMany().HasForeignKey(x => x.SalesLineId).OnDelete(DeleteBehavior.Restrict); });
+        modelBuilder.Entity<DeliveryRecord>(entity =>
+        { entity.ToTable("Deliveries"); entity.HasKey(x => x.Id); entity.Property(x => x.Status).HasConversion<int>().IsRequired(); entity.Property(x => x.Representative).HasMaxLength(200); entity.Property(x => x.UpdatedAt).IsRequired(); entity.HasIndex(x => x.SalesId).IsUnique(); entity.HasOne<SalesRecord>().WithMany().HasForeignKey(x => x.SalesId).OnDelete(DeleteBehavior.Cascade); });
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
