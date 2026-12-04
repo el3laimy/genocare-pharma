@@ -30,8 +30,9 @@ public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contex
         var line = await db.SalesLines.SingleOrDefaultAsync(x => x.Id == lineId && x.SalesId == salesId, cancellationToken) ?? throw new InvalidOperationException("Sales line does not exist.");
         if (quantity <= 0 || quantity > line.Quantity) throw new ArgumentOutOfRangeException(nameof(quantity));
         if (await db.SalesAllocations.AnyAsync(x => x.SalesLineId == lineId, cancellationToken)) throw new InvalidOperationException("Sales line is already allocated.");
-        await inventory.PostMovementAsync(new StockIssue(line.ProductId, batchId, BoxQuantity.Positive(quantity), StockCondition.Available, $"SALE:{salesId}", DateTimeOffset.UtcNow), cancellationToken);
-        db.SalesAllocations.Add(new SalesAllocationRecord { Id = Guid.NewGuid(), SalesLineId = lineId, BatchId = batchId, Quantity = quantity });
+        var stockQuantity = checked(quantity + line.BonusQuantity);
+        await inventory.PostMovementAsync(new StockIssue(line.ProductId, batchId, BoxQuantity.Positive(stockQuantity), StockCondition.Available, $"SALE:{salesId}", DateTimeOffset.UtcNow), cancellationToken);
+        db.SalesAllocations.Add(new SalesAllocationRecord { Id = Guid.NewGuid(), SalesLineId = lineId, BatchId = batchId, Quantity = stockQuantity });
         sale.Status = SalesDocumentStatus.Posted;
         await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
         if (audit is not null) await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "post", EntityType = "Sales", EntityId = salesId.ToString(), AfterJson = $"{{\"batchId\":\"{batchId}\",\"quantity\":{quantity}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);

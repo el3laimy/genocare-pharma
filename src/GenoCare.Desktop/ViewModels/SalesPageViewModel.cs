@@ -30,7 +30,8 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
         {
             if (SelectedProduct is null || !int.TryParse(QuantityText, out var quantity)) throw new ArgumentException("اختر الصنف وأدخل كمية صحيحة.");
             FefoCandidates.Clear();
-            foreach (var candidate in FefoAllocator.Suggest(await inventory.ListFefoCandidatesAsync(SelectedProduct.Id, cancellationToken), quantity)) FefoCandidates.Add(candidate);
+            var bonus = int.TryParse(BonusText, out var parsedBonus) ? parsedBonus : 0;
+            foreach (var candidate in FefoAllocator.Suggest(await inventory.ListFefoCandidatesAsync(SelectedProduct.Id, cancellationToken), checked(quantity + bonus))) FefoCandidates.Add(candidate);
         }
         catch (Exception exception) { ErrorMessage = exception.Message; }
     }
