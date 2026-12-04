@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GenoCare.Domain.Parties;
 using GenoCare.Infrastructure.Persistence;
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 namespace GenoCare.Desktop.ViewModels;
 
@@ -21,7 +22,7 @@ public partial class PaymentPageViewModel(PaymentPersistence payments, PartyPers
     }
     partial void OnSelectedCustomerChanged(PartyRecord? value) => _ = RefreshBalanceAsync();
     private async Task RefreshBalanceAsync(CancellationToken cancellationToken = default)
-    { if (SelectedCustomer is not null) BalanceText = (await payments.GetCustomerBalanceAsync(SelectedCustomer.Id, cancellationToken)).ToString("0.##"); }
+    { if (SelectedCustomer is not null) BalanceText = (await payments.GetCustomerBalanceAsync(SelectedCustomer.Id, cancellationToken)).ToString("0.##", CultureInfo.InvariantCulture); }
     [RelayCommand] public async Task AddAsync(CancellationToken cancellationToken = default)
     {
         try { if (SelectedCustomer is null || !decimal.TryParse(AmountText, out var amount)) throw new ArgumentException("اختر العميل وأدخل مبلغًا صحيحًا."); await payments.AddAsync(Payment.Create(SelectedCustomer.Id, amount, Reference, DateTimeOffset.UtcNow), cancellationToken); Reference = string.Empty; AmountText = "0"; await RefreshBalanceAsync(cancellationToken); }
