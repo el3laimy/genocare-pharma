@@ -20,6 +20,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         try
         {
             Services = ConfigureServices();
+            var databasePath = GenoCareDatabasePaths.GetDefaultPath();
+            await DatabaseBackupService.ApplyPendingRestoreAsync(databasePath);
             using var scope = Services.CreateScope();
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
             _window = Services.GetRequiredService<MainWindow>();

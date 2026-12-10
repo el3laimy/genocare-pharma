@@ -11,6 +11,10 @@
                 <Button Content="إنشاء نسخة احتياطية" Command="{Binding BackupCommand}" />
             </StackPanel>
             <TextBlock Text="{Binding BackupMessage}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox Header="مسار النسخة للاستعادة" Width="520" Text="{Binding RestorePath, Mode=TwoWay}" />
+                <Button Content="استعادة عند التشغيل التالي" Command="{Binding RestoreCommand}" VerticalAlignment="Bottom" />
+            </StackPanel>
             <TextBlock Text="تقرير المخزون" FontSize="20" />
             <ListView ItemsSource="{Binding Stock}">
                 <ListView.ItemTemplate><DataTemplate>

@@ -2,11 +2,21 @@ namespace GenoCare.Infrastructure.Persistence;
 
 public sealed class DatabaseBackupService
 {
+    public static string GetPendingRestorePath(string databasePath) => $"{Path.GetFullPath(databasePath)}.restore-pending";
+
     public static Task CreateBackupAsync(string databasePath, string backupPath, CancellationToken cancellationToken = default)
         => CopyAsync(databasePath, backupPath, cancellationToken);
 
     public static Task RestoreAsync(string backupPath, string databasePath, CancellationToken cancellationToken = default)
         => CopyAsync(backupPath, databasePath, cancellationToken);
+
+    public static async Task ApplyPendingRestoreAsync(string databasePath, CancellationToken cancellationToken = default)
+    {
+        var pendingPath = GetPendingRestorePath(databasePath);
+        if (!File.Exists(pendingPath)) return;
+        await CopyAsync(pendingPath, databasePath, cancellationToken);
+        File.Delete(pendingPath);
+    }
 
     private static async Task CopyAsync(string sourcePath, string destinationPath, CancellationToken cancellationToken)
     {

@@ -81,6 +81,28 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task PendingRestoreIsAppliedOnNextStartup()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"genocare-pending-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var database = Path.Combine(root, "genocare.db");
+            var pending = DatabaseBackupService.GetPendingRestorePath(database);
+            var source = Path.Combine(root, "source.db");
+            await File.WriteAllBytesAsync(source, [8, 9, 10]);
+            await DatabaseBackupService.CreateBackupAsync(source, pending);
+            await DatabaseBackupService.ApplyPendingRestoreAsync(database);
+            Assert.Equal(new byte[] { 8, 9, 10 }, await File.ReadAllBytesAsync(database));
+            Assert.False(File.Exists(pending));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task PartiesPersistAndFilterByKind()
     {
         await using var database = await TestDatabase.CreateAsync();

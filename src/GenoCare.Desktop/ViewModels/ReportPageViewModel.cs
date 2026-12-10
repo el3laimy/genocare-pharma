@@ -16,6 +16,7 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
     [ObservableProperty] public partial string ErrorMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsBusy { get; set; }
     [ObservableProperty] public partial string BackupMessage { get; set; } = string.Empty;
+    [ObservableProperty] public partial string RestorePath { get; set; } = string.Empty;
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -73,6 +74,33 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
         }
         finally
         {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestoreAsync()
+    {
+        if (string.IsNullOrWhiteSpace(RestorePath))
+        {
+            BackupMessage = "أدخل مسار ملف النسخة الاحتياطية أولًا.";
+            return;
+        }
+
+        IsBusy = true;
+        BackupMessage = string.Empty;
+        try
+        {
+            var databasePath = GenoCareDatabasePaths.GetDefaultPath();
+            var pendingPath = DatabaseBackupService.GetPendingRestorePath(databasePath);
+            await DatabaseBackupService.CreateBackupAsync(RestorePath, pendingPath);
+            BackupMessage = "تم تجهيز الاستعادة. سيُغلق التطبيق الآن، ثم تُطبق النسخة عند التشغيل التالي.";
+            await Task.Delay(500);
+            Environment.Exit(0);
+        }
+        catch (Exception)
+        {
+            BackupMessage = "تعذر تجهيز ملف الاستعادة. تحقق من المسار.";
             IsBusy = false;
         }
     }
