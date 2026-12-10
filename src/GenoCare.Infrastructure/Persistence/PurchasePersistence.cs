@@ -7,6 +7,8 @@ namespace GenoCare.Infrastructure.Persistence;
 
 public sealed class PurchasePersistence(IDbContextFactory<GenoCareDbContext> contextFactory, InventoryPersistence? inventory = null) : IPurchaseReceivingStore
 {
+    public sealed record SupplierBalanceRow(Guid SupplierId, string SupplierName, decimal Balance);
+
     public async Task AddAsync(Purchase purchase, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(purchase);
@@ -63,6 +65,20 @@ public sealed class PurchasePersistence(IDbContextFactory<GenoCareDbContext> con
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.Purchases.AsNoTracking().OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SupplierBalanceRow>> ListSupplierBalancesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var suppliers = await db.Parties.AsNoTracking().Where(x => x.Kind == GenoCare.Domain.Parties.PartyKind.Supplier)
+            .OrderBy(x => x.Name).ToListAsync(cancellationToken);
+        var result = new List<SupplierBalanceRow>(suppliers.Count);
+        foreach (var supplier in suppliers)
+        {
+            var ledger = await db.SupplierLedgerEntries.Where(x => x.SupplierId == supplier.Id).SumAsync(x => x.Amount, cancellationToken);
+            result.Add(new SupplierBalanceRow(supplier.Id, supplier.Name, supplier.OpeningBalance + ledger));
+        }
+        return result;
     }
 
     public async Task<IReadOnlyList<PurchaseLineRecord>> ListLinesAsync(Guid purchaseId, CancellationToken cancellationToken = default)

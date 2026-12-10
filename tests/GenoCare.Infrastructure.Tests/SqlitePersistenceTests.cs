@@ -326,6 +326,27 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task SupplierBalanceReportIncludesOpeningBalanceAndLedgerOnce()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var supplier = Party.Create(PartyKind.Supplier, "مورد كشف", openingBalance: 7m);
+        await new PartyPersistence(database.Factory).AddAsync(supplier);
+        var productId = Guid.NewGuid();
+        await using (var seed = database.CreateContext())
+        {
+            seed.Products.Add(Product.Create("GC-SUPPLIER-REPORT", "صنف مورد", 20m, 10m, id: productId));
+            await seed.SaveChangesAsync();
+        }
+        var purchase = Purchase.Create(supplier.Id, "PUR-REPORT", [new PurchaseLine(productId, 2, 6m)]);
+        var persistence = new PurchasePersistence(database.Factory);
+        await persistence.AddAsync(purchase);
+        await persistence.RecordSupplierDebtAsync(purchase.Id);
+        await persistence.RecordSupplierDebtAsync(purchase.Id);
+        var row = Assert.Single(await persistence.ListSupplierBalancesAsync());
+        Assert.Equal(19m, row.Balance);
+    }
+
+    [Fact]
     public async Task ProductCodeAndBatchIdentityAreUnique()
     {
         await using var database = await TestDatabase.CreateAsync();
