@@ -84,7 +84,9 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
             var html = SalesInvoiceHtmlRenderer.Render(SelectedSale.Reference, customer, printLines);
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GenoCare", "invoices");
             Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"{SelectedSale.Reference.Trim()}-{SelectedSale.Id:N}.html");
+            var safeReference = string.Concat(SelectedSale.Reference.Trim().Select(character =>
+                Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+            var path = Path.Combine(directory, $"{safeReference}-{SelectedSale.Id:N}.html");
             await File.WriteAllTextAsync(path, html, cancellationToken);
             ErrorMessage = $"تم حفظ الفاتورة للطباعة: {path}";
         }
