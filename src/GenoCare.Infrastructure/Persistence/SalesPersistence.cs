@@ -23,6 +23,12 @@ public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contex
         return await db.Sales.AsNoTracking().OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<SalesLineRecord>> ListLinesAsync(Guid salesId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.SalesLines.AsNoTracking().Where(x => x.SalesId == salesId).OrderBy(x => x.Id).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<SalesReportRow>> ListPostedReportAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
