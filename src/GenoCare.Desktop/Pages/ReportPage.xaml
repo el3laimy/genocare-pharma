@@ -29,6 +29,14 @@
                     </StackPanel>
                 </DataTemplate></ListView.ItemTemplate>
             </ListView>
+            <TextBlock Text="أرصدة العملاء" FontSize="20" />
+            <ListView ItemsSource="{Binding CustomerBalances}">
+                <ListView.ItemTemplate><DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="24" Padding="8">
+                        <TextBlock Text="{Binding CustomerName}" /><TextBlock Text="{Binding Balance}" />
+                    </StackPanel>
+                </DataTemplate></ListView.ItemTemplate>
+            </ListView>
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{ThemeResource SystemFillColorCritical}" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>

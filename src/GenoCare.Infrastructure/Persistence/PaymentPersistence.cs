@@ -5,6 +5,8 @@ namespace GenoCare.Infrastructure.Persistence;
 
 public sealed class PaymentPersistence(IDbContextFactory<GenoCareDbContext> contextFactory, AuditPersistence? audit = null)
 {
+    public sealed record CustomerBalanceRow(Guid CustomerId, string CustomerName, decimal Balance);
+
     public async Task AddAsync(Payment payment, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payment);
@@ -28,9 +30,25 @@ public sealed class PaymentPersistence(IDbContextFactory<GenoCareDbContext> cont
         var opening = await db.Parties.Where(x => x.Id == customerId && x.Kind == PartyKind.Customer).Select(x => (decimal?)x.OpeningBalance).SingleOrDefaultAsync(cancellationToken)
             ?? throw new InvalidOperationException("Customer does not exist.");
         var salesLines = await db.Sales.Where(x => x.CustomerId == customerId && x.Status == GenoCare.Domain.Sales.SalesDocumentStatus.Posted)
-            .Join(db.SalesLines, sale => sale.Id, line => line.SalesId, (_, line) => new { line.UnitPrice, line.Discount }).ToListAsync(cancellationToken);
-        var salesTotal = salesLines.Sum(x => x.UnitPrice - x.Discount);
+            .Join(db.SalesLines, sale => sale.Id, line => line.SalesId, (_, line) => new { line.UnitPrice, line.Discount, line.Quantity }).ToListAsync(cancellationToken);
+        var salesTotal = salesLines.Sum(x => (x.UnitPrice - x.Discount) * x.Quantity);
         var paymentsTotal = await db.Payments.Where(x => x.CustomerId == customerId).SumAsync(x => x.Amount, cancellationToken);
         return opening + salesTotal - paymentsTotal;
+    }
+
+    public async Task<IReadOnlyList<CustomerBalanceRow>> ListCustomerBalancesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var customers = await db.Parties.AsNoTracking().Where(x => x.Kind == PartyKind.Customer).OrderBy(x => x.Name).ToListAsync(cancellationToken);
+        var result = new List<CustomerBalanceRow>(customers.Count);
+        foreach (var customer in customers)
+        {
+            var salesTotal = await db.Sales.Where(x => x.CustomerId == customer.Id && x.Status == GenoCare.Domain.Sales.SalesDocumentStatus.Posted)
+                .Join(db.SalesLines, sale => sale.Id, line => line.SalesId, (_, line) => (line.UnitPrice - line.Discount) * line.Quantity)
+                .SumAsync(cancellationToken);
+            var paymentsTotal = await db.Payments.Where(x => x.CustomerId == customer.Id).SumAsync(x => x.Amount, cancellationToken);
+            result.Add(new CustomerBalanceRow(customer.Id, customer.Name, customer.OpeningBalance + salesTotal - paymentsTotal));
+        }
+        return result;
     }
 }

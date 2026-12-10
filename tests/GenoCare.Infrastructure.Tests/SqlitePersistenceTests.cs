@@ -276,6 +276,30 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task CustomerBalanceUsesLineQuantity()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل كشف", openingBalance: 5m);
+        await new PartyPersistence(database.Factory).AddAsync(customer);
+        var productId = Guid.NewGuid();
+        await using (var seed = database.CreateContext())
+        {
+            seed.Products.Add(Product.Create("GC-BALANCE", "صنف كشف", 20m, 10m, id: productId));
+            await seed.SaveChangesAsync();
+        }
+        var order = SalesOrder.Create(customer.Id, "SO-BALANCE", [SalesLine.Create(productId, 3, 20m, 2m)]);
+        await new SalesPersistence(database.Factory).AddAsync(order);
+        await using (var db = database.CreateContext())
+        {
+            var sale = await db.Sales.SingleAsync();
+            sale.Status = SalesDocumentStatus.Posted;
+            await db.SaveChangesAsync();
+        }
+        var payments = new PaymentPersistence(database.Factory);
+        Assert.Equal(59m, await payments.GetCustomerBalanceAsync(customer.Id));
+    }
+
+    [Fact]
     public async Task ProductCodeAndBatchIdentityAreUnique()
     {
         await using var database = await TestDatabase.CreateAsync();
