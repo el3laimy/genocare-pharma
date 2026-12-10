@@ -238,6 +238,30 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task ExpiryAlertsIncludeOnlyBatchesWithAvailableStockWithinWindow()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var productId = Guid.NewGuid();
+        var expiringBatchId = Guid.NewGuid();
+        var emptyBatchId = Guid.NewGuid();
+        var laterBatchId = Guid.NewGuid();
+        await database.SeedBatchAsync(productId, expiringBatchId, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30));
+        await using (var seed = database.CreateContext())
+        {
+            seed.Batches.Add(Batch.Create(productId, $"LOT-{emptyBatchId:N}", DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30), emptyBatchId));
+            seed.Batches.Add(Batch.Create(productId, $"LOT-{laterBatchId:N}", DateOnly.FromDateTime(DateTime.UtcNow).AddDays(120), laterBatchId));
+            await seed.SaveChangesAsync();
+        }
+        var inventory = new InventoryPersistence(database.Factory);
+        await inventory.PostMovementAsync(new StockReceipt(productId, expiringBatchId, BoxQuantity.Positive(2), StockCondition.Available, "EXPIRY-ALERT", At));
+        var alerts = await inventory.ListExpiryAlertsAsync();
+        var alert = Assert.Single(alerts);
+        Assert.Equal(expiringBatchId, alert.BatchId);
+        Assert.Equal(2, alert.Available);
+        Assert.Equal(30, alert.DaysUntilExpiry);
+    }
+
+    [Fact]
     public async Task PaymentPersistsAndSumsByCustomer()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -453,11 +477,11 @@ public sealed class SqlitePersistenceTests
 
         public GenoCareDbContext CreateContext() => Factory.CreateDbContext();
 
-        public async Task SeedBatchAsync(Guid productId, Guid batchId)
+        public async Task SeedBatchAsync(Guid productId, Guid batchId, DateOnly? expiryDate = null)
         {
             await using var db = CreateContext();
             db.Products.Add(Product.Create($"TEST-{productId:N}", "اختبار", 1, 1, id: productId));
-            db.Batches.Add(Batch.Create(productId, $"LOT-{batchId:N}", new DateOnly(2028, 1, 1), batchId));
+            db.Batches.Add(Batch.Create(productId, $"LOT-{batchId:N}", expiryDate ?? new DateOnly(2028, 1, 1), batchId));
             await db.SaveChangesAsync();
         }
 

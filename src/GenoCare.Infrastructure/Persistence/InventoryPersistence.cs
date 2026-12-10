@@ -8,6 +8,7 @@ namespace GenoCare.Infrastructure.Persistence;
 public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> contextFactory) : IInventoryReadStore, IInventoryWriter
 {
     public sealed record StockReportRow(Guid ProductId, Guid BatchId, DateOnly ExpiryDate, int Available, int Quarantined, int Damaged);
+    public sealed record ExpiryAlertRow(Guid ProductId, Guid BatchId, DateOnly ExpiryDate, int Available, int DaysUntilExpiry);
 
     public async Task<IReadOnlyList<StockReportRow>> ListStockReportAsync(CancellationToken cancellationToken = default)
     {
@@ -18,6 +19,26 @@ public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> co
         {
             var balance = await GetBalanceAsync(db, batch.Id, cancellationToken);
             rows.Add(new StockReportRow(batch.ProductId, batch.Id, batch.ExpiryDate, balance.Available, balance.Quarantined, balance.Damaged));
+        }
+        return rows;
+    }
+
+    public async Task<IReadOnlyList<ExpiryAlertRow>> ListExpiryAlertsAsync(int days = 90, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(days);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var lastAlertDate = today.AddDays(days);
+        var batches = await db.Batches.AsNoTracking()
+            .Where(x => x.ExpiryDate >= today && x.ExpiryDate <= lastAlertDate)
+            .OrderBy(x => x.ExpiryDate)
+            .ToListAsync(cancellationToken);
+        var rows = new List<ExpiryAlertRow>(batches.Count);
+        foreach (var batch in batches)
+        {
+            var available = (await GetBalanceAsync(db, batch.Id, cancellationToken)).Available;
+            if (available > 0)
+                rows.Add(new ExpiryAlertRow(batch.ProductId, batch.Id, batch.ExpiryDate, available, batch.ExpiryDate.DayNumber - today.DayNumber));
         }
         return rows;
     }
