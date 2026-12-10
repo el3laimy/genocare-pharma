@@ -1,0 +1,35 @@
+<Page
+    x:Class="GenoCare.Desktop.Pages.ReportPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FlowDirection="RightToLeft">
+    <ScrollViewer>
+        <StackPanel Padding="24" Spacing="16">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Text="التقارير" FontSize="24" />
+                <Button Content="تحديث" Command="{Binding LoadCommand}" />
+            </StackPanel>
+            <TextBlock Text="تقرير المخزون" FontSize="20" />
+            <ListView ItemsSource="{Binding Stock}">
+                <ListView.ItemTemplate><DataTemplate>
+                    <Grid Padding="8" ColumnSpacing="18">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding ProductId}" /><TextBlock Grid.Column="1" Text="{Binding BatchId}" />
+                        <TextBlock Grid.Column="2" Text="{Binding ExpiryDate}" /><TextBlock Grid.Column="3" Text="{Binding Available}" />
+                        <TextBlock Grid.Column="4" Text="{Binding Damaged}" />
+                    </Grid>
+                </DataTemplate></ListView.ItemTemplate>
+            </ListView>
+            <TextBlock Text="تنبيهات الصلاحية خلال 90 يومًا" FontSize="20" />
+            <ListView ItemsSource="{Binding ExpiryAlerts}">
+                <ListView.ItemTemplate><DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="18" Padding="8">
+                        <TextBlock Text="{Binding BatchId}" /><TextBlock Text="{Binding ExpiryDate}" />
+                        <TextBlock Text="{Binding Available}" /><TextBlock Text="{Binding DaysUntilExpiry}" />
+                    </StackPanel>
+                </DataTemplate></ListView.ItemTemplate>
+            </ListView>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{ThemeResource SystemFillColorCritical}" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
