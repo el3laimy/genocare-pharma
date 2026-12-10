@@ -5,11 +5,12 @@ using GenoCare.Infrastructure.Persistence;
 
 namespace GenoCare.Desktop.ViewModels;
 
-public partial class ReportPageViewModel(InventoryPersistence inventory, PaymentPersistence payments) : ObservableObject
+public partial class ReportPageViewModel(InventoryPersistence inventory, PaymentPersistence payments, SalesPersistence sales) : ObservableObject
 {
     public ObservableCollection<StockReportItem> Stock { get; } = [];
     public ObservableCollection<ExpiryAlertItem> ExpiryAlerts { get; } = [];
     public ObservableCollection<CustomerBalanceItem> CustomerBalances { get; } = [];
+    public ObservableCollection<SalesReportItem> Sales { get; } = [];
 
     [ObservableProperty] public partial string ErrorMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsBusy { get; set; }
@@ -32,6 +33,10 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
             CustomerBalances.Clear();
             foreach (var row in await payments.ListCustomerBalancesAsync())
                 CustomerBalances.Add(new CustomerBalanceItem(row.CustomerName, row.Balance));
+
+            Sales.Clear();
+            foreach (var row in await sales.ListPostedReportAsync())
+                Sales.Add(new SalesReportItem(row.Reference, row.CreatedAt, row.Quantity, row.Total));
         }
         catch (Exception)
         {
@@ -47,3 +52,4 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
 public sealed record StockReportItem(Guid ProductId, Guid BatchId, DateOnly ExpiryDate, int Available, int Quarantined, int Damaged);
 public sealed record ExpiryAlertItem(Guid ProductId, Guid BatchId, DateOnly ExpiryDate, int Available, int DaysUntilExpiry);
 public sealed record CustomerBalanceItem(string CustomerName, decimal Balance);
+public sealed record SalesReportItem(string Reference, DateTimeOffset CreatedAt, int Quantity, decimal Total);

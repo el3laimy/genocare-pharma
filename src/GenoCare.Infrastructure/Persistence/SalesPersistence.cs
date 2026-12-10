@@ -6,6 +6,8 @@ namespace GenoCare.Infrastructure.Persistence;
 
 public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contextFactory, InventoryPersistence? inventory = null, AuditPersistence? audit = null)
 {
+    public sealed record SalesReportRow(Guid SalesId, string Reference, DateTimeOffset CreatedAt, int Quantity, decimal Total);
+
     public async Task AddAsync(SalesOrder order, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
@@ -19,6 +21,21 @@ public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contex
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.Sales.AsNoTracking().OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SalesReportRow>> ListPostedReportAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var sales = (await db.Sales.AsNoTracking().Where(x => x.Status == SalesDocumentStatus.Posted)
+            .ToListAsync(cancellationToken)).OrderByDescending(x => x.CreatedAt).ToList();
+        var result = new List<SalesReportRow>(sales.Count);
+        foreach (var sale in sales)
+        {
+            var lines = await db.SalesLines.AsNoTracking().Where(x => x.SalesId == sale.Id).ToListAsync(cancellationToken);
+            result.Add(new SalesReportRow(sale.Id, sale.Reference, sale.CreatedAt,
+                lines.Sum(x => x.Quantity), lines.Sum(x => (x.UnitPrice - x.Discount) * x.Quantity)));
+        }
+        return result;
     }
 
     public async Task PostAsync(Guid salesId, Guid lineId, Guid batchId, int quantity, CancellationToken cancellationToken = default)

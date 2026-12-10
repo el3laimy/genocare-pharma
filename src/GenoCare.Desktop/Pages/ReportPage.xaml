@@ -37,6 +37,15 @@
                     </StackPanel>
                 </DataTemplate></ListView.ItemTemplate>
             </ListView>
+            <TextBlock Text="المبيعات المرحلة" FontSize="20" />
+            <ListView ItemsSource="{Binding Sales}">
+                <ListView.ItemTemplate><DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="24" Padding="8">
+                        <TextBlock Text="{Binding Reference}" /><TextBlock Text="{Binding CreatedAt}" />
+                        <TextBlock Text="{Binding Quantity}" /><TextBlock Text="{Binding Total}" />
+                    </StackPanel>
+                </DataTemplate></ListView.ItemTemplate>
+            </ListView>
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{ThemeResource SystemFillColorCritical}" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>

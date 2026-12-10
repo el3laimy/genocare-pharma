@@ -300,6 +300,32 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task PostedSalesReportAggregatesQuantitiesAndTotals()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var customer = Party.Create(PartyKind.Customer, "عميل مبيعات");
+        await new PartyPersistence(database.Factory).AddAsync(customer);
+        var productId = Guid.NewGuid();
+        await using (var seed = database.CreateContext())
+        {
+            seed.Products.Add(Product.Create("GC-SALES-REPORT", "صنف مبيعات", 20m, 10m, id: productId));
+            await seed.SaveChangesAsync();
+        }
+        var order = SalesOrder.Create(customer.Id, "SO-REPORT", [SalesLine.Create(productId, 3, 20m, 2m)]);
+        await new SalesPersistence(database.Factory).AddAsync(order);
+        await using (var db = database.CreateContext())
+        {
+            var sale = await db.Sales.SingleAsync();
+            sale.Status = SalesDocumentStatus.Posted;
+            await db.SaveChangesAsync();
+        }
+        var row = Assert.Single(await new SalesPersistence(database.Factory).ListPostedReportAsync());
+        Assert.Equal("SO-REPORT", row.Reference);
+        Assert.Equal(3, row.Quantity);
+        Assert.Equal(54m, row.Total);
+    }
+
+    [Fact]
     public async Task ProductCodeAndBatchIdentityAreUnique()
     {
         await using var database = await TestDatabase.CreateAsync();
