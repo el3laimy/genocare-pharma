@@ -216,9 +216,12 @@ public sealed class SqlitePersistenceTests
         await using (var seed = database.CreateContext()) { seed.Products.Add(product); seed.Batches.Add(batch); await seed.SaveChangesAsync(); }
         var inventory = new InventoryPersistence(database.Factory); await inventory.PostMovementAsync(new StockReceipt(product.Id, batch.Id, BoxQuantity.Positive(3), StockCondition.Available, "OPEN-RETURN", At));
         var order = SalesOrder.Create(customer.Id, "SO-RETURN", [SalesLine.Create(product.Id, 2, 10)]); await new SalesPersistence(database.Factory).AddAsync(order);
-        await using var read = database.CreateContext(); var lineId = await read.SalesLines.Select(x => x.Id).SingleAsync(); var sales = new SalesPersistence(database.Factory, inventory);
+        await using var read = database.CreateContext(); var lineId = await read.SalesLines.Select(x => x.Id).SingleAsync(); var audit = new AuditPersistence(database.Factory); var sales = new SalesPersistence(database.Factory, inventory, audit);
         await sales.PostAsync(order.Id, lineId, batch.Id, 2); await sales.ReturnAsync(SalesReturn.Create(order.Id, lineId, 1, "RET-001"), batch.Id);
         Assert.Equal(new StockBalance(2, 0, 0), await inventory.GetBalanceAsync(batch.Id));
+        var returnAudit = Assert.Single(await audit.ListAsync(), x => x.EntityType == "SalesReturn");
+        Assert.Equal("return", returnAudit.Action);
+        Assert.Equal("RET-001", returnAudit.EntityId);
         await Assert.ThrowsAsync<InvalidOperationException>(() => sales.ReturnAsync(SalesReturn.Create(order.Id, lineId, 2, "RET-002"), batch.Id));
     }
 

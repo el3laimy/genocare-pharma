@@ -64,5 +64,7 @@ public sealed class SalesPersistence(IDbContextFactory<GenoCareDbContext> contex
         await inventory.PostMovementAsync(new StockReceipt(line.ProductId, batchId, BoxQuantity.Positive(salesReturn.Quantity), StockCondition.Available, $"RETURN:{salesReturn.Reference}", DateTimeOffset.UtcNow), cancellationToken);
         db.SalesReturns.Add(new SalesReturnRecord { Id = Guid.NewGuid(), SalesId = salesReturn.SalesId, SalesLineId = salesReturn.SalesLineId, Quantity = salesReturn.Quantity, Reference = salesReturn.Reference, CreatedAt = DateTimeOffset.UtcNow });
         await SqliteRetryPolicy.SaveChangesAsync(db, cancellationToken);
+        if (audit is not null)
+            await audit.AppendAsync(new AuditEntryRecord { Actor = "desktop", Action = "return", EntityType = "SalesReturn", EntityId = salesReturn.Reference, AfterJson = $"{{\"salesId\":\"{salesReturn.SalesId}\",\"batchId\":\"{batchId}\",\"quantity\":{salesReturn.Quantity}}}", OccurredAt = DateTimeOffset.UtcNow }, cancellationToken);
     }
 }
