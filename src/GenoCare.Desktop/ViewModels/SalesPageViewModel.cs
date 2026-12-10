@@ -5,6 +5,7 @@ using GenoCare.Application.Catalog;
 using GenoCare.Domain.Catalog;
 using GenoCare.Domain.Parties;
 using GenoCare.Domain.Sales;
+using GenoCare.Application.Sales;
 using System.Collections.ObjectModel;
 
 namespace GenoCare.Desktop.ViewModels;
@@ -64,6 +65,28 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
             if (SelectedSale is null) throw new ArgumentException("اختر فاتورة مرحّلة.");
             await sales.ReverseAsync(SelectedSale.Id, cancellationToken);
             await LoadAsync(cancellationToken);
+        }
+        catch (Exception exception) { ErrorMessage = exception.Message; }
+    }
+
+    [RelayCommand]
+    public async Task PrintAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (SelectedSale is null) throw new ArgumentException("اختر فاتورة للطباعة.");
+            var customer = Customers.FirstOrDefault(x => x.Id == SelectedSale.CustomerId)?.Name ?? SelectedSale.CustomerId.ToString();
+            var lines = await sales.ListLinesAsync(SelectedSale.Id, cancellationToken);
+            var productsById = Products.ToDictionary(x => x.Id);
+            var printLines = lines.Select(line => new SalesInvoicePrintLine(
+                productsById.TryGetValue(line.ProductId, out var product) ? product.ArabicName : line.ProductId.ToString(),
+                line.Quantity, line.UnitPrice, line.Discount, line.BonusQuantity)).ToList();
+            var html = SalesInvoiceHtmlRenderer.Render(SelectedSale.Reference, customer, printLines);
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GenoCare", "invoices");
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"{SelectedSale.Reference.Trim()}-{SelectedSale.Id:N}.html");
+            await File.WriteAllTextAsync(path, html, cancellationToken);
+            ErrorMessage = $"تم حفظ الفاتورة للطباعة: {path}";
         }
         catch (Exception exception) { ErrorMessage = exception.Message; }
     }
