@@ -15,6 +15,7 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
 
     [ObservableProperty] public partial string ErrorMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsBusy { get; set; }
+    [ObservableProperty] public partial string BackupMessage { get; set; } = string.Empty;
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -46,6 +47,29 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
         catch (Exception)
         {
             ErrorMessage = "تعذر تحميل التقارير. تحقق من قاعدة البيانات وحاول مرة أخرى.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BackupAsync()
+    {
+        IsBusy = true;
+        BackupMessage = string.Empty;
+        try
+        {
+            var databasePath = GenoCareDatabasePaths.GetDefaultPath();
+            var backupDirectory = Path.Combine(Path.GetDirectoryName(databasePath)!, "backups");
+            var backupPath = Path.Combine(backupDirectory, $"genocare-{DateTime.UtcNow:yyyyMMdd-HHmmss}.db.bak");
+            await DatabaseBackupService.CreateBackupAsync(databasePath, backupPath);
+            BackupMessage = $"تم إنشاء النسخة الاحتياطية: {backupPath}";
+        }
+        catch (Exception)
+        {
+            BackupMessage = "تعذر إنشاء النسخة الاحتياطية.";
         }
         finally
         {

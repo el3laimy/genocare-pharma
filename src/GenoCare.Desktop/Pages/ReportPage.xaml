@@ -8,7 +8,9 @@
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Text="التقارير" FontSize="24" />
                 <Button Content="تحديث" Command="{Binding LoadCommand}" />
+                <Button Content="إنشاء نسخة احتياطية" Command="{Binding BackupCommand}" />
             </StackPanel>
+            <TextBlock Text="{Binding BackupMessage}" TextWrapping="Wrap" />
             <TextBlock Text="تقرير المخزون" FontSize="20" />
             <ListView ItemsSource="{Binding Stock}">
                 <ListView.ItemTemplate><DataTemplate>
