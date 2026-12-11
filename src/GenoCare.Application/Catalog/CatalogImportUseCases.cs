@@ -14,6 +14,15 @@ public static class CatalogImportUseCases
     {
         ArgumentNullException.ThrowIfNull(store);
         var result = ParseCsv(csv);
+        var existingCodes = (await store.SearchAsync(string.Empty, cancellationToken))
+            .Select(product => product.InternalCode)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingErrors = result.Products
+            .Where(product => existingCodes.Contains(product.InternalCode))
+            .Select(product => new CatalogImportError(0, $"Internal code already exists: {product.InternalCode}."))
+            .ToList();
+        if (existingErrors.Count > 0)
+            result = new CatalogImportResult(result.Products.Where(product => !existingCodes.Contains(product.InternalCode)).ToList(), result.Errors.Concat(existingErrors).ToList());
         if (result.Errors.Count > 0) throw new InvalidOperationException($"Import contains {result.Errors.Count} invalid row(s).");
         foreach (var product in result.Products) await store.AddAsync(product, cancellationToken);
         return result;

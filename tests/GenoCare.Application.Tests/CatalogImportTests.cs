@@ -48,4 +48,15 @@ public sealed class CatalogImportTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => CatalogImportUseCases.ApplyAsync("InternalCode,Name,Retail,Purchase\nA-2,خطأ,x,6", store));
         Assert.Single(store.Items);
     }
+
+    [Fact]
+    public async Task ApplyRejectsCodesAlreadyInCatalogBeforeWriting()
+    {
+        var store = new FakeStore();
+        store.Items.Add(GenoCare.Domain.Catalog.Product.Create("A-1", "قديم", 8, 4));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CatalogImportUseCases.ApplyAsync("InternalCode,Name,Retail,Purchase\nA-1,جديد,10,6", store));
+        Assert.Single(store.Items);
+        Assert.Equal("قديم", store.Items[0].ArabicName);
+    }
 }
