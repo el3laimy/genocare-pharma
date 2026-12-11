@@ -38,12 +38,30 @@ public sealed class MobileOutboxStoreTests
         finally { Directory.Delete(directory, true); }
     }
 
+    [Fact]
+    public async Task ClientReadsCatalogThroughApi()
+    {
+        using var http = new HttpClient(new CatalogHandler()) { BaseAddress = new Uri("http://localhost") };
+        var products = await new GenoCareApiClient(http, "key").ListProductsAsync();
+        Assert.Single(products);
+        Assert.Equal("product-1", products[0].ProductId);
+    }
+
     private sealed class AcceptedScanHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
             {
                 Content = new StringContent("{\"taskId\":\"task-1\",\"draftOperationId\":\"draft-1\",\"lines\":[],\"status\":\"Picked\"}")
+            });
+    }
+
+    private sealed class CatalogHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("[{\"productId\":\"product-1\",\"code\":\"P1\",\"name\":\"Sample\",\"availableQuantity\":4}]")
             });
     }
 }
