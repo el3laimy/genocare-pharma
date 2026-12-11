@@ -50,5 +50,7 @@ public sealed partial class MainWindow : Window
             ContentFrame.Navigate(typeof(DeliveryPage), App.Services.GetRequiredService<DeliveryPageViewModel>());
         else if (item.Tag?.ToString() == "Reports")
             ContentFrame.Navigate(typeof(ReportPage), App.Services.GetRequiredService<ReportPageViewModel>());
+        else if (item.Tag?.ToString() == "CatalogTransfer")
+            ContentFrame.Navigate(typeof(CatalogTransferPage), App.Services.GetRequiredService<CatalogTransferPageViewModel>());
     }
 }
