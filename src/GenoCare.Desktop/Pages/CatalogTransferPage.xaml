@@ -2,7 +2,7 @@
     <StackPanel Padding="24" Spacing="16">
         <TextBlock Text="استيراد وتصدير الكتالوج" FontSize="26" />
         <TextBox Header="مسار ملف CSV للاستيراد" Text="{Binding ImportPath, Mode=TwoWay}" />
-        <Button Content="استيراد ومعاينة ثم تطبيق" Command="{Binding ImportCommand}" HorizontalAlignment="Left" />
+        <Button Content="فحص واستيراد الكتالوج" Command="{Binding ImportCommand}" HorizontalAlignment="Left" />
         <TextBox Header="مسار ملف CSV للتصدير" Text="{Binding ExportPath, Mode=TwoWay}" />
         <Button Content="تصدير الكتالوج" Command="{Binding ExportCommand}" HorizontalAlignment="Left" />
         <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
