@@ -5,6 +5,7 @@ builder.Services.AddSingleton<FileOutboxStore>();
 builder.Services.AddSingleton<FileAuditStore>();
 builder.Services.AddSingleton<FilePickTaskStore>();
 builder.Services.AddSingleton<FileCatalogStore>();
+builder.Services.AddSingleton<SqliteCatalogStore>();
 var app = builder.Build();
 var apiKey = Environment.GetEnvironmentVariable("GENOCARE_API_KEY") ?? "dev-only-key";
 if (app.Environment.IsProduction() && apiKey == "dev-only-key")
@@ -28,11 +29,13 @@ app.MapGet("/api/v1/capabilities", () => Results.Ok(new
     productionReady = false
 }));
 
-app.MapGet("/api/v1/products", async (HttpRequest request, FileCatalogStore catalog, CancellationToken cancellationToken) =>
+app.MapGet("/api/v1/products", async (HttpRequest request, FileCatalogStore catalog, SqliteCatalogStore centralCatalog, CancellationToken cancellationToken) =>
 {
     if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
         return Results.Unauthorized();
-    var products = await catalog.ListAsync(cancellationToken);
+    var products = Environment.GetEnvironmentVariable("GENOCARE_API_SQLITE") is null
+        ? await catalog.ListAsync(cancellationToken)
+        : await centralCatalog.ListAsync(cancellationToken);
     var query = request.Query["q"].ToString();
     if (!string.IsNullOrWhiteSpace(query))
         products = products.Where(product => product.ProductId.Contains(query, StringComparison.OrdinalIgnoreCase) || product.Code.Contains(query, StringComparison.OrdinalIgnoreCase) || product.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
