@@ -20,6 +20,7 @@ curl --fail http://127.0.0.1:5187/api/v1/sync/policy
 ```
 
 يجب أن يعيد endpoint الصحة `status: ok`، ويعرض endpoint القدرات اعتماد السياسة المؤقتة.
+يعرض endpoint القدرات أيضًا `storageMode: temporary-file` و`productionReady: false` حتى تكتمل قاعدة البيانات المركزية والهوية الإنتاجية.
 
 السياسة المؤقتة تعتمد API كمصدر حقيقة مركزي، ومفتاح API للهوية، وserver-wins للتعارض، وclient-operation-id لإعادة المحاولة. يقرأ المفتاح من `GENOCARE_API_KEY` ويستخدم `dev-only-key` محليًا عند غيابه. يجب استبداله بمزود هوية فعلي قبل الإنتاج.
 

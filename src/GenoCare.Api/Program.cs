@@ -21,7 +21,9 @@ app.MapGet("/api/v1/capabilities", () => Results.Ok(new
     readOnly = false,
     sourceOfTruthConfigured = true,
     authenticationConfigured = true,
-    synchronizationConfigured = true
+    synchronizationConfigured = true,
+    storageMode = "temporary-file",
+    productionReady = false
 }));
 
 app.MapGet("/api/v1/products", async (HttpRequest request, FileCatalogStore catalog, CancellationToken cancellationToken) =>

@@ -129,5 +129,5 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
     }
 
     private sealed record HealthResponse(string Status, string Service, string Version);
-    private sealed record CapabilitiesResponse(string Version, bool ReadOnly, bool SourceOfTruthConfigured, bool AuthenticationConfigured, bool SynchronizationConfigured);
+    private sealed record CapabilitiesResponse(string Version, bool ReadOnly, bool SourceOfTruthConfigured, bool AuthenticationConfigured, bool SynchronizationConfigured, string StorageMode, bool ProductionReady);
 }
