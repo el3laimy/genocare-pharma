@@ -2,6 +2,7 @@ using GenoCare.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<FileOutboxStore>();
+builder.Services.AddSingleton<SqliteOutboxStore>();
 builder.Services.AddSingleton<FileAuditStore>();
 builder.Services.AddSingleton<FilePickTaskStore>();
 builder.Services.AddSingleton<FileCatalogStore>();
@@ -51,7 +52,7 @@ app.MapGet("/api/v1/sync/policy", () => Results.Ok(new
     offlineWrites = "queued-until-confirmed"
 }));
 
-app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, FileOutboxStore outbox, FileAuditStore audit, CancellationToken cancellationToken) =>
+app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, FileOutboxStore outbox, SqliteOutboxStore centralOutbox, FileAuditStore audit, CancellationToken cancellationToken) =>
 {
     if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
         return Results.Unauthorized();
@@ -59,7 +60,9 @@ app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, Fi
         return Results.BadRequest(new { error = "X-Client-Operation-Id is required." });
     var payload = System.Text.Json.JsonSerializer.Serialize(draft);
     var clientOperationId = operationId.ToString();
-    var stored = await outbox.PutIfAbsentAsync(clientOperationId, "invoice-draft", payload, cancellationToken);
+    var stored = Environment.GetEnvironmentVariable("GENOCARE_API_SQLITE") is null
+        ? await outbox.PutIfAbsentAsync(clientOperationId, "invoice-draft", payload, cancellationToken)
+        : await centralOutbox.PutIfAbsentAsync(clientOperationId, "invoice-draft", payload, cancellationToken);
     await audit.AppendAsync(new AuditEvent(Guid.NewGuid().ToString("N"), "draft.upsert", clientOperationId, "temporary-api-key", DateTimeOffset.UtcNow, stored.Status), cancellationToken);
     var canonicalDraft = System.Text.Json.JsonSerializer.Deserialize<DraftInvoice>(stored.Payload) ?? draft;
     return Results.Ok(new { operationId = stored.ClientOperationId, draft = canonicalDraft, status = stored.Status });
