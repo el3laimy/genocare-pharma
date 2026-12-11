@@ -77,6 +77,26 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
         Assert.Contains("draft.upsert", audit);
     }
 
+    [Fact]
+    public async Task PickTaskRejectsOverpickedLineAndAcceptsValidTask()
+    {
+        using var invalid = new HttpRequestMessage(HttpMethod.Post, "/api/v1/pick-tasks")
+        {
+            Content = new StringContent("{\"taskId\":\"pick-1\",\"draftOperationId\":\"draft-1\",\"lines\":[{\"productId\":\"p-1\",\"requestedQuantity\":2,\"pickedQuantity\":3,\"status\":\"Pending\"}],\"status\":\"Pending\"}", System.Text.Encoding.UTF8, "application/json")
+        };
+        invalid.Headers.Add("X-Api-Key", "dev-only-key");
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.SendAsync(invalid)).StatusCode);
+
+        using var valid = new HttpRequestMessage(HttpMethod.Post, "/api/v1/pick-tasks")
+        {
+            Content = new StringContent("{\"taskId\":\"pick-1\",\"draftOperationId\":\"draft-1\",\"lines\":[{\"productId\":\"p-1\",\"requestedQuantity\":2,\"pickedQuantity\":1,\"status\":\"Partial\"}],\"status\":\"Pending\"}", System.Text.Encoding.UTF8, "application/json")
+        };
+        valid.Headers.Add("X-Api-Key", "dev-only-key");
+        var response = await _client.SendAsync(valid);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("pick-1", await response.Content.ReadAsStringAsync());
+    }
+
     private sealed record HealthResponse(string Status, string Service, string Version);
     private sealed record CapabilitiesResponse(string Version, bool ReadOnly, bool SourceOfTruthConfigured, bool AuthenticationConfigured, bool SynchronizationConfigured);
 }

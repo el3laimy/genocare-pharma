@@ -3,6 +3,7 @@ using GenoCare.Api;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<FileOutboxStore>();
 builder.Services.AddSingleton<FileAuditStore>();
+builder.Services.AddSingleton<FilePickTaskStore>();
 var app = builder.Build();
 var apiKey = Environment.GetEnvironmentVariable("GENOCARE_API_KEY") ?? "dev-only-key";
 
@@ -46,6 +47,25 @@ app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, Fi
 });
 
 app.MapGet("/api/v1/audit", async (FileAuditStore audit, CancellationToken cancellationToken) => Results.Ok(await audit.ListAsync(cancellationToken)));
+
+app.MapPost("/api/v1/pick-tasks", async (HttpRequest request, PickTask task, FilePickTaskStore tasks, FileAuditStore audit, CancellationToken cancellationToken) =>
+{
+    if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
+        return Results.Unauthorized();
+    if (string.IsNullOrWhiteSpace(task.TaskId) || string.IsNullOrWhiteSpace(task.DraftOperationId) || task.Lines.Count == 0)
+        return Results.BadRequest(new { error = "TaskId, DraftOperationId and at least one line are required." });
+    if (task.Lines.Any(line => line.RequestedQuantity <= 0 || line.PickedQuantity < 0 || line.PickedQuantity > line.RequestedQuantity))
+        return Results.BadRequest(new { error = "Picked quantity must be between zero and requested quantity." });
+    var stored = await tasks.PutIfAbsentAsync(task with { Status = "Pending" }, cancellationToken);
+    await audit.AppendAsync(new AuditEvent(Guid.NewGuid().ToString("N"), "pick-task.create", task.TaskId, "temporary-api-key", DateTimeOffset.UtcNow, stored.Status), cancellationToken);
+    return Results.Ok(stored);
+});
+
+app.MapGet("/api/v1/pick-tasks/{taskId}", async (string taskId, FilePickTaskStore tasks, CancellationToken cancellationToken) =>
+{
+    var task = await tasks.GetAsync(taskId, cancellationToken);
+    return task is null ? Results.NotFound() : Results.Ok(task);
+});
 
 app.MapGet("/api/v1/outbox/{clientOperationId}", async (string clientOperationId, FileOutboxStore outbox, CancellationToken cancellationToken) =>
 {
