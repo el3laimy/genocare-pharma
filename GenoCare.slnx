@@ -4,6 +4,7 @@
     <Project Path="src/GenoCare.Application/GenoCare.Application.csproj" />
     <Project Path="src/GenoCare.Infrastructure/GenoCare.Infrastructure.csproj" />
     <Project Path="src/GenoCare.Api/GenoCare.Api.csproj" />
+    <Project Path="src/GenoCare.MobileClient/GenoCare.MobileClient.csproj" />
     <Project Path="src/GenoCare.Desktop/GenoCare.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
