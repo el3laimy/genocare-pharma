@@ -24,6 +24,10 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
     [ObservableProperty] public partial string PriceText { get; set; } = "0";
     [ObservableProperty] public partial string DiscountText { get; set; } = "0";
     [ObservableProperty] public partial string BonusText { get; set; } = "0";
+    [ObservableProperty] public partial string ReturnLineIdText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ReturnBatchIdText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ReturnQuantityText { get; set; } = "1";
+    [ObservableProperty] public partial string ReturnReference { get; set; } = string.Empty;
     [RelayCommand]
     public async Task SuggestFefoAsync(CancellationToken cancellationToken = default)
     {
@@ -89,6 +93,21 @@ public partial class SalesPageViewModel(SalesPersistence sales, PartyPersistence
             var path = Path.Combine(directory, $"{safeReference}-{SelectedSale.Id:N}.html");
             await File.WriteAllTextAsync(path, html, cancellationToken);
             ErrorMessage = $"تم حفظ الفاتورة للطباعة: {path}";
+        }
+        catch (Exception exception) { ErrorMessage = exception.Message; }
+    }
+
+    [RelayCommand]
+    public async Task ReturnAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (SelectedSale is null) throw new ArgumentException("اختر فاتورة مرتجع.");
+            if (!Guid.TryParse(ReturnLineIdText, out var lineId) || !Guid.TryParse(ReturnBatchIdText, out var batchId) || !int.TryParse(ReturnQuantityText, out var quantity))
+                throw new ArgumentException("أدخل معرف السطر والتشغيلة والكمية بشكل صحيح.");
+            await sales.ReturnAsync(SalesReturn.Create(SelectedSale.Id, lineId, quantity, ReturnReference), batchId, cancellationToken);
+            ErrorMessage = "تم تسجيل المرتجع وإعادة الكمية إلى المخزون.";
+            await LoadAsync(cancellationToken);
         }
         catch (Exception exception) { ErrorMessage = exception.Message; }
     }
