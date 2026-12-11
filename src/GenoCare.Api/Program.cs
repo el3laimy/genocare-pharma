@@ -28,7 +28,11 @@ app.MapGet("/api/v1/products", async (HttpRequest request, FileCatalogStore cata
 {
     if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
         return Results.Unauthorized();
-    return Results.Ok(await catalog.ListAsync(cancellationToken));
+    var products = await catalog.ListAsync(cancellationToken);
+    var query = request.Query["q"].ToString();
+    if (!string.IsNullOrWhiteSpace(query))
+        products = products.Where(product => product.ProductId.Contains(query, StringComparison.OrdinalIgnoreCase) || product.Code.Contains(query, StringComparison.OrdinalIgnoreCase) || product.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+    return Results.Ok(products);
 });
 
 app.MapGet("/api/v1/sync/policy", () => Results.Ok(new

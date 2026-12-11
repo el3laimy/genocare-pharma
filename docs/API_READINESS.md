@@ -5,7 +5,7 @@
 - `GET /api/v1/health`
 - `GET /api/v1/capabilities`
 - `GET /api/v1/sync/policy`
-- `GET /api/v1/products` مع `X-Api-Key`
+- `GET /api/v1/products?q=...` مع `X-Api-Key`
 - `POST /api/v1/drafts` مع `X-Api-Key` و`X-Client-Operation-Id`
 - `GET /api/v1/outbox/{clientOperationId}`
 

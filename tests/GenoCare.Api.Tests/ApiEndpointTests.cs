@@ -32,6 +32,9 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
         var response = await _client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.StartsWith("[", await response.Content.ReadAsStringAsync());
+        using var search = new HttpRequestMessage(HttpMethod.Get, "/api/v1/products?q=missing");
+        search.Headers.Add("X-Api-Key", "dev-only-key");
+        Assert.Equal("[]", await (await _client.SendAsync(search)).Content.ReadAsStringAsync());
     }
 
     [Fact]

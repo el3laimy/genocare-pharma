@@ -17,6 +17,15 @@ public sealed class GenoCareApiClient(HttpClient httpClient, string apiKey)
         return await response.Content.ReadFromJsonAsync<IReadOnlyList<MobileCatalogProduct>>(cancellationToken) ?? [];
     }
 
+    public async Task<IReadOnlyList<MobileCatalogProduct>> SearchProductsAsync(string query, CancellationToken cancellationToken = default)
+    {
+        var encodedQuery = Uri.EscapeDataString(query);
+        using var request = CreateRequest(HttpMethod.Get, $"/api/v1/products?q={encodedQuery}");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<IReadOnlyList<MobileCatalogProduct>>(cancellationToken) ?? [];
+    }
+
     public async Task<IReadOnlyList<MobilePickTask>> ListPickTasksAsync(CancellationToken cancellationToken = default)
     {
         using var request = CreateRequest(HttpMethod.Get, "/api/v1/pick-tasks");
