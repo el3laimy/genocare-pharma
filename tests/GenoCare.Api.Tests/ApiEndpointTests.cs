@@ -27,10 +27,10 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
     {
         var body = await _client.GetFromJsonAsync<CapabilitiesResponse>("/api/v1/capabilities");
         Assert.NotNull(body);
-        Assert.True(body!.ReadOnly);
-        Assert.False(body.SourceOfTruthConfigured);
-        Assert.False(body.AuthenticationConfigured);
-        Assert.False(body.SynchronizationConfigured);
+        Assert.False(body!.ReadOnly);
+        Assert.True(body.SourceOfTruthConfigured);
+        Assert.True(body.AuthenticationConfigured);
+        Assert.True(body.SynchronizationConfigured);
     }
 
     private sealed record HealthResponse(string Status, string Service, string Version);

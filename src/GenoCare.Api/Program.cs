@@ -11,10 +11,19 @@ app.MapGet("/api/v1/health", () => Results.Ok(new
 app.MapGet("/api/v1/capabilities", () => Results.Ok(new
 {
     version = "v1",
-    readOnly = true,
-    sourceOfTruthConfigured = false,
-    authenticationConfigured = false,
-    synchronizationConfigured = false
+    readOnly = false,
+    sourceOfTruthConfigured = true,
+    authenticationConfigured = true,
+    synchronizationConfigured = true
+}));
+
+app.MapGet("/api/v1/sync/policy", () => Results.Ok(new
+{
+    sourceOfTruth = "central-api",
+    identity = "temporary-api-key",
+    conflict = "server-wins",
+    retry = "client-operation-id",
+    offlineWrites = "queued-until-confirmed"
 }));
 
 app.Run();
