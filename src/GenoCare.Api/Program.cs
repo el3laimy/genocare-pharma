@@ -7,6 +7,8 @@ builder.Services.AddSingleton<FilePickTaskStore>();
 builder.Services.AddSingleton<FileCatalogStore>();
 var app = builder.Build();
 var apiKey = Environment.GetEnvironmentVariable("GENOCARE_API_KEY") ?? "dev-only-key";
+if (app.Environment.IsProduction() && apiKey == "dev-only-key")
+    throw new InvalidOperationException("GENOCARE_API_KEY must be configured in Production.");
 
 app.MapGet("/api/v1/health", () => Results.Ok(new
 {
