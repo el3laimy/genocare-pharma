@@ -31,6 +31,15 @@ public sealed class CatalogImportTests
     }
 
     [Fact]
+    public void CsvImportSupportsQuotedCommasAndEscapedQuotes()
+    {
+        var result = CatalogImportUseCases.ParseCsv("InternalCode,Name,Retail,Purchase\nA-1,\"صنف, كبير \"\"مميز\"\"\",10,6");
+        var product = Assert.Single(result.Products);
+        Assert.Empty(result.Errors);
+        Assert.Equal("صنف, كبير \"مميز\"", product.ArabicName);
+    }
+
+    [Fact]
     public async Task ApplyWritesOnlyAValidImport()
     {
         var store = new FakeStore();
