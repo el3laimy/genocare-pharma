@@ -67,6 +67,31 @@ app.MapGet("/api/v1/pick-tasks/{taskId}", async (string taskId, FilePickTaskStor
     return task is null ? Results.NotFound() : Results.Ok(task);
 });
 
+app.MapPost("/api/v1/pick-tasks/{taskId}/scans", async (HttpRequest request, string taskId, PickScanEvent scan, FilePickTaskStore tasks, FileOutboxStore outbox, FileAuditStore audit, CancellationToken cancellationToken) =>
+{
+    if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
+        return Results.Unauthorized();
+    if (!request.Headers.TryGetValue("X-Client-Operation-Id", out var operationId) || string.IsNullOrWhiteSpace(operationId))
+        return Results.BadRequest(new { error = "X-Client-Operation-Id is required." });
+    if (scan.Quantity <= 0 || string.IsNullOrWhiteSpace(scan.ProductId))
+        return Results.BadRequest(new { error = "ProductId and positive quantity are required." });
+    var clientOperationId = operationId.ToString();
+    if (await outbox.GetAsync(clientOperationId, cancellationToken) is not null)
+    {
+        var existingTask = await tasks.GetAsync(taskId, cancellationToken);
+        return existingTask is null ? Results.NotFound() : Results.Ok(existingTask);
+    }
+    try
+    {
+        await outbox.PutIfAbsentAsync(clientOperationId, "pick-scan", System.Text.Json.JsonSerializer.Serialize(scan), cancellationToken);
+        var updated = await tasks.ApplyScanAsync(taskId, scan, cancellationToken);
+        if (updated is null) return Results.NotFound();
+        await audit.AppendAsync(new AuditEvent(Guid.NewGuid().ToString("N"), "pick-task.scan", clientOperationId, "temporary-api-key", DateTimeOffset.UtcNow, updated.Status), cancellationToken);
+        return Results.Ok(updated);
+    }
+    catch (InvalidOperationException exception) { return Results.BadRequest(new { error = exception.Message }); }
+});
+
 app.MapGet("/api/v1/outbox/{clientOperationId}", async (string clientOperationId, FileOutboxStore outbox, CancellationToken cancellationToken) =>
 {
     var operation = await outbox.GetAsync(clientOperationId, cancellationToken);

@@ -37,6 +37,29 @@ public sealed class FilePickTaskStore : IDisposable
         finally { _gate.Release(); }
     }
 
+    public async Task<PickTask?> ApplyScanAsync(string taskId, PickScanEvent scan, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var tasks = await LoadAsync(cancellationToken);
+            if (!tasks.TryGetValue(taskId, out var task)) return null;
+            var index = task.Lines.ToList().FindIndex(line => line.ProductId == scan.ProductId);
+            if (index < 0) return task;
+            var line = task.Lines[index];
+            var picked = line.PickedQuantity + scan.Quantity;
+            if (picked > line.RequestedQuantity) throw new InvalidOperationException("Picked quantity exceeds requested quantity.");
+            var status = picked == line.RequestedQuantity ? "Picked" : "Partial";
+            var lines = task.Lines.ToList();
+            lines[index] = line with { PickedQuantity = picked, Status = status };
+            var updated = task with { Lines = lines, Status = lines.All(item => item.PickedQuantity == item.RequestedQuantity) ? "Picked" : "Picking" };
+            tasks[taskId] = updated;
+            await SaveAsync(tasks, cancellationToken);
+            return updated;
+        }
+        finally { _gate.Release(); }
+    }
+
     private async Task<Dictionary<string, PickTask>> LoadAsync(CancellationToken cancellationToken)
     {
         if (_tasks is not null) return _tasks;
