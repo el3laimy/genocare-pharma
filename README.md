@@ -27,6 +27,7 @@ C#/.NET 10، WinUI 3 وXAML وWindows App SDK، Fluent Design، MVVM عبر Comm
 - [خطة الجودة والاعتمادية وتجربة الاستخدام والإطلاق](docs/QUALITY_AND_RELEASE_PLAN.md)
 - [خطة البيانات والاستيراد والترحيل والنسخ الاحتياطي](docs/DATA_AND_MIGRATION_PLAN.md)
 - [خطة تطبيق الهاتف المساعد](docs/MOBILE_COMPANION_PLAN.md)
+- [جاهزية API للمرحلة 7](docs/API_READINESS.md) · [جاهزية عميل الهاتف](docs/MOBILE_CLIENT_READINESS.md)
 
 ## المواصفات والوثائق المرجعية
 
@@ -56,6 +57,8 @@ dotnet test tests/GenoCare.Infrastructure.Tests/GenoCare.Infrastructure.Tests.cs
 ```
 
 بناء `src/GenoCare.Desktop/GenoCare.Desktop.csproj` واختبار الحل الكامل موكلان إلى Windows CI في `.github/workflows/ci.yml`.
+
+تشمل المرحلة 7 الحالية API تجريبية لعقود الكتالوج والمسودات وPick Tasks وOutbox، بالإضافة إلى عميل HTTP وطابور محلي لعمليات الهاتف. التخزين المركزي والهوية الإنتاجية وتطبيق Android الفعلي ما زالت مراحل لاحقة.
 
 يجب أن يمرر المضيف مسار قاعدة البيانات إلى `AddGenoCareInfrastructure` داخل Windows Application Data، ثم يستدعي `DatabaseInitializer` لتطبيق migrations. لا تُخزن قاعدة SQLite بجوار binaries. SQLite يعمل offline، وتحتاج الكتابات المتزامنة إلى معاملات قصيرة. لا توجد مزامنة أجهزة في الإصدار الحالي؛ تفاصيلها المستقبلية ضمن [خطة تطبيق الهاتف](docs/MOBILE_COMPANION_PLAN.md).
 
