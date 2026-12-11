@@ -3,6 +3,7 @@
 يحتوي `GenoCare.MobileClient` على عميل HTTP typed لعقود المرحلة 7 الحالية.
 
 - `ListPickTasksAsync` لاستعادة طابور التجهيز.
+- `ListProductsAsync` لقراءة الكتالوج من API.
 - `SendScanAsync` لإرسال المسح مع `X-Client-Operation-Id`.
 - `MobileOutboxStore` لحفظ المسح دون اتصال ثم تفريغه عند عودة الشبكة.
 
