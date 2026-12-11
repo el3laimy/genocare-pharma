@@ -6,6 +6,7 @@ builder.Services.AddSingleton<SqliteOutboxStore>();
 builder.Services.AddSingleton<FileAuditStore>();
 builder.Services.AddSingleton<SqliteAuditStore>();
 builder.Services.AddSingleton<FilePickTaskStore>();
+builder.Services.AddSingleton<SqlitePickTaskStore>();
 builder.Services.AddSingleton<FileCatalogStore>();
 builder.Services.AddSingleton<SqliteCatalogStore>();
 var app = builder.Build();
@@ -73,7 +74,7 @@ app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, Fi
 
 app.MapGet("/api/v1/audit", async (FileAuditStore audit, CancellationToken cancellationToken) => Results.Ok(await audit.ListAsync(cancellationToken)));
 
-app.MapPost("/api/v1/pick-tasks", async (HttpRequest request, PickTask task, FilePickTaskStore tasks, FileAuditStore audit, CancellationToken cancellationToken) =>
+app.MapPost("/api/v1/pick-tasks", async (HttpRequest request, PickTask task, FilePickTaskStore tasks, SqlitePickTaskStore centralTasks, FileAuditStore audit, CancellationToken cancellationToken) =>
 {
     if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
         return Results.Unauthorized();
@@ -81,7 +82,10 @@ app.MapPost("/api/v1/pick-tasks", async (HttpRequest request, PickTask task, Fil
         return Results.BadRequest(new { error = "TaskId, DraftOperationId and at least one line are required." });
     if (task.Lines.Any(line => line.RequestedQuantity <= 0 || line.PickedQuantity < 0 || line.PickedQuantity > line.RequestedQuantity))
         return Results.BadRequest(new { error = "Picked quantity must be between zero and requested quantity." });
-    var stored = await tasks.PutIfAbsentAsync(task with { Status = "Pending" }, cancellationToken);
+    var normalized = task with { Status = "Pending" };
+    var stored = Environment.GetEnvironmentVariable("GENOCARE_API_SQLITE") is null
+        ? await tasks.PutIfAbsentAsync(normalized, cancellationToken)
+        : await centralTasks.PutIfAbsentAsync(normalized, cancellationToken);
     await audit.AppendAsync(new AuditEvent(Guid.NewGuid().ToString("N"), "pick-task.create", task.TaskId, "temporary-api-key", DateTimeOffset.UtcNow, stored.Status), cancellationToken);
     return Results.Ok(stored);
 });
