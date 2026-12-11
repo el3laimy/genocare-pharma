@@ -1,3 +1,5 @@
+using GenoCare.Api;
+
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 var drafts = new System.Collections.Concurrent.ConcurrentDictionary<string, object>();
@@ -39,5 +41,3 @@ app.Run();
 
 public partial class Program;
 
-public sealed record DraftInvoice(string CustomerId, IReadOnlyList<DraftLine> Lines);
-public sealed record DraftLine(string ProductId, int Quantity);
