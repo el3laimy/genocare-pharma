@@ -61,6 +61,22 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task DraftSubmissionIsAudited()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/drafts")
+        {
+            Content = new StringContent("{\"customerId\":\"audit-customer\",\"lines\":[]}", System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add("X-Api-Key", "dev-only-key");
+        request.Headers.Add("X-Client-Operation-Id", "audit-op");
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var audit = await _client.GetStringAsync("/api/v1/audit");
+        Assert.Contains("audit-op", audit);
+        Assert.Contains("draft.upsert", audit);
+    }
+
     private sealed record HealthResponse(string Status, string Service, string Version);
     private sealed record CapabilitiesResponse(string Version, bool ReadOnly, bool SourceOfTruthConfigured, bool AuthenticationConfigured, bool SynchronizationConfigured);
 }
