@@ -17,6 +17,7 @@
 4. فك الضغط في مجلد اختبار محلي.
 5. شغّل `GenoCare.Desktop.exe`. لا تنقل ملفات DLL خارج المجلد.
 6. راجع `BUILD-METADATA.json` للتأكد من commit والمعمارية وطريقة النشر.
+7. شغّل `Get-FileHash .\GenoCare.Desktop.exe -Algorithm SHA256` وقارن القيمة مع السطر المطابق في `SHA256SUMS.txt`.
 
 ## قاعدة البيانات والاختبار الآمن
 

@@ -65,6 +65,13 @@ jobs:
             executable = 'GenoCare.Desktop.exe'
           }
           $metadata | ConvertTo-Json | Set-Content (Join-Path $output 'BUILD-METADATA.json')
+          Get-ChildItem $output -File -Recurse | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+            Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  $($_.Path.Substring($output.Length + 1))" } |
+            Set-Content (Join-Path $output 'SHA256SUMS.txt')
+
+          $checksum = Get-FileHash (Join-Path $output 'GenoCare.Desktop.exe') -Algorithm SHA256
+          if (-not (Select-String -Path (Join-Path $output 'SHA256SUMS.txt') -Pattern $checksum.Hash)) { throw 'Executable checksum was not written.' }
 
       - name: Upload downloadable artifact
         uses: actions/upload-artifact@v4
