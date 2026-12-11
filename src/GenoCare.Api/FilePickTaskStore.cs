@@ -37,6 +37,13 @@ public sealed class FilePickTaskStore : IDisposable
         finally { _gate.Release(); }
     }
 
+    public async Task<IReadOnlyList<PickTask>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try { return (await LoadAsync(cancellationToken)).Values.OrderBy(task => task.TaskId).ToArray(); }
+        finally { _gate.Release(); }
+    }
+
     public async Task<PickTask?> ApplyScanAsync(string taskId, PickScanEvent scan, CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);

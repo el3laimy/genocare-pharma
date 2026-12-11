@@ -67,6 +67,13 @@ app.MapGet("/api/v1/pick-tasks/{taskId}", async (string taskId, FilePickTaskStor
     return task is null ? Results.NotFound() : Results.Ok(task);
 });
 
+app.MapGet("/api/v1/pick-tasks", async (HttpRequest request, FilePickTaskStore tasks, CancellationToken cancellationToken) =>
+{
+    if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
+        return Results.Unauthorized();
+    return Results.Ok(await tasks.ListAsync(cancellationToken));
+});
+
 app.MapPost("/api/v1/pick-tasks/{taskId}/scans", async (HttpRequest request, string taskId, PickScanEvent scan, FilePickTaskStore tasks, FileOutboxStore outbox, FileAuditStore audit, CancellationToken cancellationToken) =>
 {
     if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)

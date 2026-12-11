@@ -105,6 +105,12 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
         var scanResponse = await _client.SendAsync(scan);
         Assert.Equal(HttpStatusCode.OK, scanResponse.StatusCode);
         Assert.Contains("Picked", await scanResponse.Content.ReadAsStringAsync());
+
+        using var list = new HttpRequestMessage(HttpMethod.Get, "/api/v1/pick-tasks");
+        list.Headers.Add("X-Api-Key", "dev-only-key");
+        var listResponse = await _client.SendAsync(list);
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        Assert.Contains("pick-1", await listResponse.Content.ReadAsStringAsync());
     }
 
     private sealed record HealthResponse(string Status, string Service, string Version);
