@@ -39,3 +39,13 @@ curl --fail -H 'X-Api-Key: $GENOCARE_API_KEY' \
   -d '{"customerId":"smoke-customer","lines":[]}' \
   http://127.0.0.1:5187/api/v1/drafts
 ```
+
+## بوابة التخزين المركزي
+
+قبل رفع `productionReady` يجب تنفيذ العناصر التالية معًا:
+
+1. قاعدة مشتركة لمخزن الكتالوج وOutbox وAudit بدل ملفات `data/*.json`.
+2. معاملات idempotent وفهرس فريد على `ClientOperationId`.
+3. ترحيل واختبار الاستعادة مع نسخة احتياطية.
+4. عامل مزامنة قابل للاستئناف مع حالات `Pending` و`Sent` و`Failed` و`Conflict`.
+5. اختبار جهازين متزامنين وانقطاع الشبكة قبل اعتماد الهاتف.
