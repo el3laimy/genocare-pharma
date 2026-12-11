@@ -4,6 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<FileOutboxStore>();
 builder.Services.AddSingleton<FileAuditStore>();
 builder.Services.AddSingleton<FilePickTaskStore>();
+builder.Services.AddSingleton<FileCatalogStore>();
 var app = builder.Build();
 var apiKey = Environment.GetEnvironmentVariable("GENOCARE_API_KEY") ?? "dev-only-key";
 
@@ -22,6 +23,13 @@ app.MapGet("/api/v1/capabilities", () => Results.Ok(new
     authenticationConfigured = true,
     synchronizationConfigured = true
 }));
+
+app.MapGet("/api/v1/products", async (HttpRequest request, FileCatalogStore catalog, CancellationToken cancellationToken) =>
+{
+    if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
+        return Results.Unauthorized();
+    return Results.Ok(await catalog.ListAsync(cancellationToken));
+});
 
 app.MapGet("/api/v1/sync/policy", () => Results.Ok(new
 {

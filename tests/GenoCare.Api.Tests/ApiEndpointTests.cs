@@ -23,6 +23,18 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
     }
 
     [Fact]
+    public async Task ProductsEndpointRequiresIdentityAndReturnsCatalog()
+    {
+        var unauthorized = await _client.GetAsync("/api/v1/products");
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/products");
+        request.Headers.Add("X-Api-Key", "dev-only-key");
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.StartsWith("[", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task CapabilitiesEndpointDeclaresReadOnlyUnconfiguredService()
     {
         var body = await _client.GetFromJsonAsync<CapabilitiesResponse>("/api/v1/capabilities");
