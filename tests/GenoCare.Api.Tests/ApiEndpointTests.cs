@@ -37,8 +37,10 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
     public async Task DraftEndpointIsIdempotentByClientOperationId()
     {
         using var first = new StringContent("{\"customerId\":\"c-1\",\"lines\":[{\"productId\":\"p-1\",\"quantity\":2}]}", System.Text.Encoding.UTF8, "application/json");
+        first.Headers.Add("X-Api-Key", "dev-only-key");
         first.Headers.Add("X-Client-Operation-Id", "test-op-1");
         using var second = new StringContent("{\"customerId\":\"c-2\",\"lines\":[{\"productId\":\"p-2\",\"quantity\":9}]}", System.Text.Encoding.UTF8, "application/json");
+        second.Headers.Add("X-Api-Key", "dev-only-key");
         second.Headers.Add("X-Client-Operation-Id", "test-op-1");
 
         var firstResponse = await _client.PostAsync("/api/v1/drafts", first);
@@ -48,6 +50,15 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
         var firstBody = await firstResponse.Content.ReadAsStringAsync();
         var secondBody = await secondResponse.Content.ReadAsStringAsync();
         Assert.Equal(firstBody, secondBody);
+    }
+
+    [Fact]
+    public async Task DraftEndpointRejectsMissingTemporaryApiKey()
+    {
+        using var request = new StringContent("{\"customerId\":\"c-1\",\"lines\":[]}", System.Text.Encoding.UTF8, "application/json");
+        request.Headers.Add("X-Client-Operation-Id", "auth-test");
+        var response = await _client.PostAsync("/api/v1/drafts", request);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     private sealed record HealthResponse(string Status, string Service, string Version);

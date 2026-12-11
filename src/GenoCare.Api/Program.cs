@@ -3,6 +3,7 @@ using GenoCare.Api;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<FileOutboxStore>();
 var app = builder.Build();
+var apiKey = Environment.GetEnvironmentVariable("GENOCARE_API_KEY") ?? "dev-only-key";
 
 app.MapGet("/api/v1/health", () => Results.Ok(new
 {
@@ -31,6 +32,8 @@ app.MapGet("/api/v1/sync/policy", () => Results.Ok(new
 
 app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, FileOutboxStore outbox, CancellationToken cancellationToken) =>
 {
+    if (!request.Headers.TryGetValue("X-Api-Key", out var suppliedKey) || suppliedKey != apiKey)
+        return Results.Unauthorized();
     if (!request.Headers.TryGetValue("X-Client-Operation-Id", out var operationId) || string.IsNullOrWhiteSpace(operationId))
         return Results.BadRequest(new { error = "X-Client-Operation-Id is required." });
     var payload = System.Text.Json.JsonSerializer.Serialize(draft);
