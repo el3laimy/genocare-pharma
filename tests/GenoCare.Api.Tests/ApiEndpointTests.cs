@@ -33,6 +33,23 @@ public sealed class ApiEndpointTests : IClassFixture<WebApplicationFactory<Progr
         Assert.True(body.SynchronizationConfigured);
     }
 
+    [Fact]
+    public async Task DraftEndpointIsIdempotentByClientOperationId()
+    {
+        using var first = new StringContent("{\"customerId\":\"c-1\",\"lines\":[{\"productId\":\"p-1\",\"quantity\":2}]}", System.Text.Encoding.UTF8, "application/json");
+        first.Headers.Add("X-Client-Operation-Id", "test-op-1");
+        using var second = new StringContent("{\"customerId\":\"c-2\",\"lines\":[{\"productId\":\"p-2\",\"quantity\":9}]}", System.Text.Encoding.UTF8, "application/json");
+        second.Headers.Add("X-Client-Operation-Id", "test-op-1");
+
+        var firstResponse = await _client.PostAsync("/api/v1/drafts", first);
+        var secondResponse = await _client.PostAsync("/api/v1/drafts", second);
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
+        var firstBody = await firstResponse.Content.ReadAsStringAsync();
+        var secondBody = await secondResponse.Content.ReadAsStringAsync();
+        Assert.Equal(firstBody, secondBody);
+    }
+
     private sealed record HealthResponse(string Status, string Service, string Version);
     private sealed record CapabilitiesResponse(string Version, bool ReadOnly, bool SourceOfTruthConfigured, bool AuthenticationConfigured, bool SynchronizationConfigured);
 }

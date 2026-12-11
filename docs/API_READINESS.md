@@ -1,10 +1,12 @@
 # جاهزية خدمة GenoCare
 
-المشروع `GenoCare.Api` هو نقطة بداية معزولة للمرحلة 7. يوفر حاليًا endpoint versioned لفحص الصحة وقدرات الخدمة فقط.
+المشروع `GenoCare.Api` هو نقطة بداية معزولة للمرحلة 7. يوفر endpoints versioned لفحص الصحة والسياسة ومسودة الفاتورة.
 
 - `GET /api/v1/health`
 - `GET /api/v1/capabilities`
 - `GET /api/v1/sync/policy`
+- `POST /api/v1/drafts` مع `X-Client-Operation-Id`
+- `GET /api/v1/outbox/{clientOperationId}`
 
 ## اختبار محلي سريع
 
@@ -13,8 +15,11 @@
 ```bash
 curl --fail http://127.0.0.1:5187/api/v1/health
 curl --fail http://127.0.0.1:5187/api/v1/capabilities
+curl --fail http://127.0.0.1:5187/api/v1/sync/policy
 ```
 
 يجب أن يعيد endpoint الصحة `status: ok`، ويعرض endpoint القدرات اعتماد السياسة المؤقتة.
 
 السياسة المؤقتة تعتمد API كمصدر حقيقة مركزي، ومفتاح API للهوية، وserver-wins للتعارض، وclient-operation-id لإعادة المحاولة. يجب استبدال مفتاح API بمزود هوية فعلي قبل الإنتاج.
+
+تُحفظ عمليات المسودة مؤقتًا في ملف `data/outbox.json` داخل مجلد بيانات الخدمة. هذا يثبت العقد وسلوك التكرار عبر إعادة تشغيل العملية، لكنه لا يحقق بعد تخزينًا مركزيًا متعدد النسخ. يجب ترحيله إلى قاعدة بيانات مركزية وإضافة عامل مزامنة قبل الإنتاج.

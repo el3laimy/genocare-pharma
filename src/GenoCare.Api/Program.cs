@@ -1,8 +1,8 @@
 using GenoCare.Api;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<FileOutboxStore>();
 var app = builder.Build();
-var drafts = new System.Collections.Concurrent.ConcurrentDictionary<string, object>();
 
 app.MapGet("/api/v1/health", () => Results.Ok(new
 {
@@ -29,12 +29,20 @@ app.MapGet("/api/v1/sync/policy", () => Results.Ok(new
     offlineWrites = "queued-until-confirmed"
 }));
 
-app.MapPost("/api/v1/drafts", (HttpRequest request, DraftInvoice draft) =>
+app.MapPost("/api/v1/drafts", async (HttpRequest request, DraftInvoice draft, FileOutboxStore outbox, CancellationToken cancellationToken) =>
 {
     if (!request.Headers.TryGetValue("X-Client-Operation-Id", out var operationId) || string.IsNullOrWhiteSpace(operationId))
         return Results.BadRequest(new { error = "X-Client-Operation-Id is required." });
-    var stored = drafts.GetOrAdd(operationId.ToString(), _ => new { operationId = operationId.ToString(), draft, status = "accepted" });
-    return Results.Ok(stored);
+    var payload = System.Text.Json.JsonSerializer.Serialize(draft);
+    var stored = await outbox.PutIfAbsentAsync(operationId.ToString(), "invoice-draft", payload, cancellationToken);
+    var canonicalDraft = System.Text.Json.JsonSerializer.Deserialize<DraftInvoice>(stored.Payload) ?? draft;
+    return Results.Ok(new { operationId = stored.ClientOperationId, draft = canonicalDraft, status = stored.Status });
+});
+
+app.MapGet("/api/v1/outbox/{clientOperationId}", async (string clientOperationId, FileOutboxStore outbox, CancellationToken cancellationToken) =>
+{
+    var operation = await outbox.GetAsync(clientOperationId, cancellationToken);
+    return operation is null ? Results.NotFound() : Results.Ok(operation);
 });
 
 app.Run();

@@ -17,3 +17,4 @@ artifacts/
 *.bak
 *.log
 appsettings.local.json
+src/GenoCare.Api/data/
