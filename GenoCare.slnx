@@ -12,5 +12,6 @@
     <Project Path="tests/GenoCare.Application.Tests/GenoCare.Application.Tests.csproj" />
     <Project Path="tests/GenoCare.Infrastructure.Tests/GenoCare.Infrastructure.Tests.csproj" />
     <Project Path="tests/GenoCare.Api.Tests/GenoCare.Api.Tests.csproj" />
+    <Project Path="tests/GenoCare.MobileClient.Tests/GenoCare.MobileClient.Tests.csproj" />
   </Folder>
 </Solution>

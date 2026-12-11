@@ -38,6 +38,7 @@ jobs:
           dotnet test tests/GenoCare.Application.Tests/GenoCare.Application.Tests.csproj --configuration Release --no-restore
           dotnet test tests/GenoCare.Infrastructure.Tests/GenoCare.Infrastructure.Tests.csproj --configuration Release --no-restore
           dotnet test tests/GenoCare.Api.Tests/GenoCare.Api.Tests.csproj --configuration Release --no-restore
+          dotnet test tests/GenoCare.MobileClient.Tests/GenoCare.MobileClient.Tests.csproj --configuration Release --no-restore
 
       - name: Publish unpackaged self-contained x64 app
         run: >-
