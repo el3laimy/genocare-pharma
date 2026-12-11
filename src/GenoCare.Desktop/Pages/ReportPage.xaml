@@ -60,6 +60,16 @@
                     </StackPanel>
                 </DataTemplate></ListView.ItemTemplate>
             </ListView>
+            <TextBlock Text="حركة المخزون" FontSize="20" />
+            <ListView ItemsSource="{Binding Movements}">
+                <ListView.ItemTemplate><DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="18" Padding="8">
+                        <TextBlock Text="{Binding Kind}" /><TextBlock Text="{Binding Direction}" />
+                        <TextBlock Text="{Binding Quantity}" /><TextBlock Text="{Binding SourceReference}" />
+                        <TextBlock Text="{Binding OccurredAt}" />
+                    </StackPanel>
+                </DataTemplate></ListView.ItemTemplate>
+            </ListView>
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{ThemeResource SystemFillColorCritical}" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>

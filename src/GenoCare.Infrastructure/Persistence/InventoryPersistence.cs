@@ -42,6 +42,13 @@ public sealed class InventoryPersistence(IDbContextFactory<GenoCareDbContext> co
         }
         return rows;
     }
+
+    public async Task<IReadOnlyList<StockMovementRecord>> ListMovementReportAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var movements = await db.StockMovements.AsNoTracking().ToListAsync(cancellationToken);
+        return movements.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id).ToList();
+    }
     public async Task PostMovementAsync(StockMovement movement, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(movement);

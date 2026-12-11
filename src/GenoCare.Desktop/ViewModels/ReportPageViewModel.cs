@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GenoCare.Infrastructure.Persistence;
+using GenoCare.Domain.Inventory;
 
 namespace GenoCare.Desktop.ViewModels;
 
@@ -12,6 +13,7 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
     public ObservableCollection<CustomerBalanceItem> CustomerBalances { get; } = [];
     public ObservableCollection<SalesReportItem> Sales { get; } = [];
     public ObservableCollection<SupplierBalanceItem> SupplierBalances { get; } = [];
+    public ObservableCollection<StockMovementItem> Movements { get; } = [];
 
     [ObservableProperty] public partial string ErrorMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsBusy { get; set; }
@@ -44,6 +46,10 @@ public partial class ReportPageViewModel(InventoryPersistence inventory, Payment
             SupplierBalances.Clear();
             foreach (var row in await purchases.ListSupplierBalancesAsync())
                 SupplierBalances.Add(new SupplierBalanceItem(row.SupplierName, row.Balance));
+
+            Movements.Clear();
+            foreach (var row in await inventory.ListMovementReportAsync())
+                Movements.Add(new StockMovementItem(row.ProductId, row.BatchId, row.Kind, row.Direction, row.Quantity, row.SourceReference, row.OccurredAt));
         }
         catch (Exception)
         {
@@ -111,3 +117,4 @@ public sealed record ExpiryAlertItem(Guid ProductId, Guid BatchId, DateOnly Expi
 public sealed record CustomerBalanceItem(string CustomerName, decimal Balance);
 public sealed record SalesReportItem(string Reference, DateTimeOffset CreatedAt, int Quantity, decimal Total);
 public sealed record SupplierBalanceItem(string SupplierName, decimal Balance);
+public sealed record StockMovementItem(Guid ProductId, Guid BatchId, PersistedMovementKind Kind, AdjustmentDirection? Direction, int Quantity, string SourceReference, DateTimeOffset OccurredAt);

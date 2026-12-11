@@ -369,6 +369,22 @@ public sealed class SqlitePersistenceTests
     }
 
     [Fact]
+    public async Task MovementReportListsPostedMovementsByNewestFirst()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var productId = Guid.NewGuid();
+        var batchId = Guid.NewGuid();
+        await database.SeedBatchAsync(productId, batchId);
+        var inventory = new InventoryPersistence(database.Factory);
+        await inventory.PostMovementAsync(new StockReceipt(productId, batchId, BoxQuantity.Positive(2), StockCondition.Available, "REPORT-OLD", At));
+        await inventory.PostMovementAsync(new StockReceipt(productId, batchId, BoxQuantity.Positive(3), StockCondition.Available, "REPORT-NEW", At.AddDays(1)));
+        var rows = await inventory.ListMovementReportAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal("REPORT-NEW", rows[0].SourceReference);
+        Assert.Equal("REPORT-OLD", rows[1].SourceReference);
+    }
+
+    [Fact]
     public async Task ProductCodeAndBatchIdentityAreUnique()
     {
         await using var database = await TestDatabase.CreateAsync();
