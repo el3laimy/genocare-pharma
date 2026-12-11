@@ -25,3 +25,17 @@ curl --fail http://127.0.0.1:5187/api/v1/sync/policy
 السياسة المؤقتة تعتمد API كمصدر حقيقة مركزي، ومفتاح API للهوية، وserver-wins للتعارض، وclient-operation-id لإعادة المحاولة. يقرأ المفتاح من `GENOCARE_API_KEY` ويستخدم `dev-only-key` محليًا عند غيابه. يجب استبداله بمزود هوية فعلي قبل الإنتاج، ويرفض التطبيق البدء في بيئة `Production` عند استخدام المفتاح الافتراضي.
 
 تُحفظ عمليات المسودة مؤقتًا في ملف `data/outbox.json` داخل مجلد بيانات الخدمة. هذا يثبت العقد وسلوك التكرار عبر إعادة تشغيل العملية، لكنه لا يحقق بعد تخزينًا مركزيًا متعدد النسخ. يجب ترحيله إلى قاعدة بيانات مركزية وإضافة عامل مزامنة قبل الإنتاج.
+
+## Smoke test محلي
+
+بعد تشغيل الخدمة مع `GENOCARE_API_KEY` مضبوط، يمكن التحقق من المسار الأساسي:
+
+```bash
+curl --fail http://127.0.0.1:5187/api/v1/health
+curl --fail -H 'X-Api-Key: $GENOCARE_API_KEY' http://127.0.0.1:5187/api/v1/products
+curl --fail -H 'X-Api-Key: $GENOCARE_API_KEY' \
+  -H 'X-Client-Operation-Id: smoke-op' \
+  -H 'Content-Type: application/json' \
+  -d '{"customerId":"smoke-customer","lines":[]}' \
+  http://127.0.0.1:5187/api/v1/drafts
+```
