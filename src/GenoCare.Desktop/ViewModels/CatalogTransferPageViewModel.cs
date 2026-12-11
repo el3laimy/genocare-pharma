@@ -11,6 +11,20 @@ public partial class CatalogTransferPageViewModel(IProductCatalogStore catalog) 
     [ObservableProperty] public partial string StatusMessage { get; set; } = string.Empty;
 
     [RelayCommand]
+    private async Task PreviewAsync()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ImportPath)) throw new ArgumentException("أدخل مسار ملف CSV.");
+            var result = CatalogImportUseCases.ParseCsv(await File.ReadAllTextAsync(ImportPath));
+            StatusMessage = result.Errors.Count == 0
+                ? $"المعاينة ناجحة: {result.Products.Count} صنف صالح، ولا توجد أخطاء."
+                : $"المعاينة وجدت {result.Products.Count} صنف صالح و{result.Errors.Count} خطأ.";
+        }
+        catch (Exception exception) { StatusMessage = exception.Message; }
+    }
+
+    [RelayCommand]
     private async Task ImportAsync()
     {
         try
